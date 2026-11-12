@@ -1,6 +1,6 @@
 #include "spch.h"
 #include "GLContext.h"
-#include "../GraphicsContext.h"
+#include "Core/Render/GraphicsContext.h"
 #include <glad/glad.h>
 #include <glfw3.h>
 

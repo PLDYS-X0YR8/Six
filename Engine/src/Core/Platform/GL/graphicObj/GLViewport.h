@@ -1,5 +1,5 @@
 #pragma once
-#include "../../graphicObj/Viewport.h"
+#include "Core/Render/graphicObj/Viewport.h"
 
 namespace Six {
 	class SIXAPI S_GLViewport : public SViewport {

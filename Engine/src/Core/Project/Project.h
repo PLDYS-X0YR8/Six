@@ -22,6 +22,10 @@ namespace Six {
 		//   配置文件写错会静默失败 -> 后面所有参数悄悄走默认值。
 		bool IsLoaded() const { return m_loaded; }
 
+		// ★ 加载项目资源目录下的 *.sixasset.json 资产文件
+		//   (必须在 GL context 建好之后调, 见 SApplication::CreateMainWindow)
+		bool LoadAssets() const;
+
 		SProjSetting* GetSetting() { return m_setting.get(); }
 		const SProjSetting* GetSetting() const { return m_setting.get(); }
 
@@ -40,6 +44,15 @@ namespace Six {
 		bool*        GetConfigBoolP(const std::string& key, bool fallback = false) const;
 
 		std::vector<std::string> GetConfigSetNames() const;
+		const SProjConfig* GetConfigByName(const std::string& name) const;
+		std::string GetConfigStrIn (const std::string& configName, const std::string& key, const std::string& fallback = "") const;
+		int         GetConfigIntIn (const std::string& configName, const std::string& key, int fallback = 0) const;
+		bool        GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback = false) const;
+		std::vector<float>       GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback = {}) const;
+		std::vector<std::string> GetConfigStrArrayIn  (const std::string& configName, const std::string& key, const std::vector<std::string>& fallback = {}) const;
+		std::vector<bool>        GetConfigBoolArrayIn (const std::string& configName, const std::string& key, const std::vector<bool>& fallback = {}) const;
+		// ★ 跨所有配置集的所有 key
+		std::vector<std::string> GetAllConfigKeys() const;
 		std::string GetMeta(const std::string& key, const std::string& fallback = "") const;
 
 		bool Save() const;

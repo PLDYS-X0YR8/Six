@@ -7,5 +7,4 @@ public:
 	virtual bool Init() override;
 	virtual void Update() override;
 	virtual void End() override;
-    std::string toStr() override { return "MyProgram"; }
 };

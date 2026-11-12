@@ -1,0 +1,10 @@
+{
+    "asset-name": "teapot",
+    "asset-type": "Mesh",
+    "items": {
+        "mesh": "#Mesh/teapot.obj",
+        "material": "//mat1.sixasset.json",
+        "scaleFactor": 0.1,
+        "pivot": [ 0.0, 0.0, 0.0 ]
+    }
+}

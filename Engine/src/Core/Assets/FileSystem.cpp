@@ -111,16 +111,20 @@ namespace Six {
 
         // 内置资源前缀 #xxx
         if (raw[0] == '#') {
-            return RawEngineDllDir() / "assets" / "builtin" / raw.substr(1);
+            return RawEngineDllDir() / "builtins" / raw.substr(1);
         }
 
         const auto projectRoot = SGetProjectRoot();
         const auto fallback = RawExecutableDir();
         const auto base = projectRoot.empty() ? fallback : projectRoot;
 
-        // 项目虚拟路径前缀 //assets/xxx
+        // 项目虚拟路径前缀 //xxx -> 项目资源根 <项目根>/assets/xxx
+        // ★ 基准是"项目资源目录"(assets), 不是项目根:
+        //   所以 Editor/assets/mat1.sixasset.json 里写 "//shader1.sixasset.json"
+        //   指的是 Editor/assets/shader1.sixasset.json。
+        // ★ 不会递归: SGetAssetDir() 内部拿到的是绝对路径, 走的是上面的 is_absolute 分支。
         if (raw.rfind("//", 0) == 0) {
-            return base / raw.substr(2);
+            return SGetAssetDir().toAbs() / raw.substr(2);
         }
 
         // 绝对路径原样返回
@@ -175,4 +179,5 @@ namespace Six {
     SIXAPI SPath SGetAssetDir() {
         return SGetProjectDir() / "assets";
     }
+
 }

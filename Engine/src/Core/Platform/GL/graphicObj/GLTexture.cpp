@@ -5,6 +5,7 @@
 #include <stb_image.h>
 #include <cstring>
 #include <vector>
+#include <algorithm>
 
 namespace Six {
 	S_GLTexture::S_GLTexture(int width, int height, int channels, unsigned char* data) {
@@ -49,10 +50,56 @@ namespace Six {
 			std::memcpy(bot, tmp.data(), stride);
 		}
 
-		return new S_GLTexture(w, h, c, data);
+		// ★ stbi_load 用的是 malloc, 不能 delete[] —— 拷进 new[] 缓冲, 统一由析构释放
+		const size_t bytes = (size_t)w * (size_t)h * (size_t)c;
+		auto* owned = new unsigned char[bytes];
+		std::memcpy(owned, data, bytes);
+		stbi_image_free(data);
+
+		return new S_GLTexture(w, h, c, owned);
 	}
+
+	// 从内存像素创建: data 必须是 new[] 出来的(析构里统一 delete[])
+	S_GLTexture* S_GLTexture::CreateFromData(int width, int height, int channels, unsigned char* data) {
+		if (!data) return nullptr;
+		return new S_GLTexture(width, height, channels, data);
+	}
+
+	// 纯色贴图: 每个像素填同一个颜色
+	S_GLTexture* S_GLTexture::MakeFromColor(unsigned int width, unsigned int height, unsigned int channels, glm::vec3 color) {
+		if (width == 0 || height == 0) return nullptr;
+		// 只认 1 / 3 / 4 通道, 其它一律当 4 通道
+		if (channels != 1 && channels != 3 && channels != 4) channels = 4;
+
+		const auto to8 = [](float v) -> unsigned char {
+			return (unsigned char)(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
+		};
+		const unsigned char r = to8(color.r);
+		const unsigned char g = to8(color.g);
+		const unsigned char b = to8(color.b);
+
+		const size_t bytes = (size_t)width * (size_t)height * (size_t)channels;
+		auto* data = new unsigned char[bytes];
+		for (size_t i = 0; i < bytes; i += channels) {
+			if (channels == 1) {
+				// ★ 单通道 = 灰度, 取 r (shader 端也是读 .r; 调用方传 vec3(v,v,v))
+				data[i] = r;
+			} else {
+				data[i] = r;
+				data[i + 1] = g;
+				data[i + 2] = b;
+				if (channels == 4) data[i + 3] = 255;   // ★ 签名是 vec3 没有 alpha -> 恒不透明
+			}
+		}
+		return new S_GLTexture((int)width, (int)height, (int)channels, data);
+	}
+
 	S_GLTexture::~S_GLTexture() {
 		if (m_id) glDeleteTextures(1, &m_id);
+		// ★ m_data 以前从来没释放过 —— 每张贴图都漏一整块像素内存。
+		//   现在约定: m_data 一律 new[] 出来的, 这里 delete[]。
+		delete[] m_data;
+		m_data = nullptr;
 	}
 	void S_GLTexture::Bind(unsigned int slot) const {
 		glActiveTexture(GL_TEXTURE0 + slot);

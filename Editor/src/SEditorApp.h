@@ -24,12 +24,22 @@ namespace SixEditor {
         void OnUpdate() override;
         void OnShutdown() override;
         bool ShouldClose() override;
+
+        // ★ 编辑器主窗口属于 Editor 环境 —— 它的键盘不驱动游戏逻辑
+        Six::SWindowEnvironment GetMainWindowEnvironment() const override {
+            return Six::SWindowEnvironment::Editor;
+        }
     private:
+        // ★ Runtime 输入焦点同步(见 .cpp)
+        void SyncRuntimeFocus();
+        // 独立窗口的焦点状态(用来判断"由无到有"的跃迁)
+        bool m_lastStandaloneFocus = false;
+        bool m_standaloneFocusInit = false;
         // 搭 DockSpace + 主菜单;具体面板布局由 SELayout 的 preset 决定
         void BuildDockLayout();
         void CloseAll();
         void SyncPanelVisibility();
-        Six::SWindow* m_win = nullptr;
+        // 窗口不在这里存 —— 归 SApplication 所有, 用 GetWindow() 取
         std::unordered_map<std::string, SEPanel*> m_panels;
         bool m_imguiReady = false;
         std::vector<float> m_vertices = {

@@ -23,7 +23,9 @@ namespace Six{
 		virtual void End() = 0;
 		virtual bool IsEnable() const;
 		virtual void SetEnable(bool enable);
-		virtual std::string toStr() = 0;
+		virtual std::string GetName() = 0;
+		virtual SEntity* GetOwner() const { return m_owner; }
+		virtual SEntity* GetOwner() { return m_owner; }
 	protected:
 		SEntity* m_owner = nullptr;
 		bool m_enable = true;
@@ -38,4 +40,5 @@ namespace Six{
 		static size_t GetStaticTypeId() { \
 			return StaticTypeId<cc>(); \
 		} \
-		virtual size_t GetTypeId() const override { return GetStaticTypeId(); }
+		virtual size_t GetTypeId() const override { return GetStaticTypeId(); }\
+		virtual std::string GetName() override { return #cc; }

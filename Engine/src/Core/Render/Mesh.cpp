@@ -1,60 +1,106 @@
 #include "spch.h"
 #include "Mesh.h"
-#include <glad/glad.h>
-#include <glfw3.h>
+#include "MeshLoader.h"
+#include "../Assets/Json.h"
+#include "graphicObj/Material.h"
+#include "RenderAPI.h"
+#include "Core/Platform/GL/GLMesh.h"
 
 namespace Six {
-	SMesh::SMesh(SVertexLayout& layout, std::vector<float>& vertices, std::vector<uint32_t>& indices) {
+	// 工厂: 按当前渲染后端创建对应实现(参照 STexture::Create 的写法)
+	SMesh* SMesh::Create(SVertexLayout& layout, std::vector<float>& vertices, std::vector<uint32_t>& indices) {
+		switch (SRenderAPI::GetBackendAPI()) {
+		case SRenderAPI::SRenderBackendAPI::OpenGL: return S_GLMesh::Create(layout, vertices, indices);
+		}
+		return nullptr;
+	}
+
+	// 空壳工厂: 只有对象, 没有顶点数据
+	SMesh* SMesh::Create() {
+		switch (SRenderAPI::GetBackendAPI()) {
+		case SRenderAPI::SRenderBackendAPI::OpenGL: return S_GLMesh::Create();
+		}
+		return nullptr;
+	}
+
+	SAsset* SMesh::Load(SPath& path) {
+		// ★ 网格资产文件: {"asset-type":"Mesh","items":{"mesh":"#Mesh/teapot.obj","material":"//mat1.sixasset.json"}}
+		Json js;
+		if (!SLoadJS(path, js) || !js.is_object()) {
+			std::cerr << "[MeshAsset] cannot read: " << path.ToString() << std::endl;
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+		auto items = js.find("items");
+		if (items == js.end() || !items->is_object()) {
+			std::cerr << "[MeshAsset] no items: " << path.ToString() << std::endl;
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+		// ---- 模型文件: 直接解析填进【这个】实例 ----
+		const std::string meshRef = items->value("mesh", std::string());
+		if (meshRef.empty()) {
+			std::cerr << "[MeshAsset] no \"mesh\" : " << path.ToString() << std::endl;
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+		const float scale = items->value("scaleFactor", 1.0f);
+		// ★ pivot: 缩放中心(模型最终空间), 默认 [0,0,0] = 绕原点缩放
+		glm::vec3 pivot(0.f);
+		if (items->contains("pivot")) {
+			const auto& pa = (*items)["pivot"];
+			if (pa.is_array() && pa.size() >= 3)
+				pivot = glm::vec3(pa[0].get<float>(), pa[1].get<float>(), pa[2].get<float>());
+		}
+
+		// ★ 先出 node 树再拍平 —— 材质参数要从 subMesh 里拿(generateMaterial 用)
+		//   只解析不建对象: 这样才能把数据填进【这个】实例,
+		//   而不是另造一个 SMesh 再搬数据。
+		const SPath modelPath(meshRef);
+		SMeshLoader::SResult result;
+		if (!SMeshLoader::Parse(modelPath, false, result)) {
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+		std::vector<SMeshLoader::SSubMesh> subs;
+		if (!SMeshLoader::Flatten(result, scale, pivot, subs)) {
+			std::cerr << "[MeshAsset] 模型里没有几何: " << meshRef << std::endl;
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+
+		// ---- 材质: 三级优先级 ----
+		//   1) generateMaterial=true -> 从模型自带材质参数生成纯色材质
+		//   2) 否则 material 字段非空    -> 用指定的材质资产
+		//   3) 都没有                   -> 引擎默认材质
+		const bool genMat = items->value("generateMaterial", false);
+		const std::string matRef = items->value("material", std::string());
+		// ★ merge=true 时整个模型合并成 1 个 SMesh -> 只能有 1 个材质
+		//   -> 用第一个 subMesh 的材质参数
+		const SMaterialParams params = subs.empty() ? SMaterialParams() : subs[0].material;
+		material = ResolveMaterial(genMat, matRef, params);
+		if (!material) {
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+
+		// ---- 合并成单 buffer ----
+		SVertexLayout layout;
+		std::vector<float> vertices;
+		std::vector<uint32_t> indices;
+		if (!SMeshLoader::MergeToBuffer(subs, layout, vertices, indices)) {
+			std::cerr << "[MeshAsset] 合并顶点失败: " << meshRef << std::endl;
+			LoadState = SAssetsLoadState::Error;
+			return nullptr;
+		}
+		// 重新上传前先释放旧的 GL 资源, 否则 VAO/VBO/EBO 泄漏
+		if (m_VAO) Destroy();
 		m_layout = layout;
-		m_vertices = vertices;
-		m_indices = indices;
+		m_vertices = std::move(vertices);
+		m_indices = std::move(indices);
+		// 上传到 GPU(虚函数 -> S_GLMesh::MeshSetup)
 		MeshSetup();
-	}
-
-	void SMesh::Destroy() {
-		if (m_EBO) { glDeleteBuffers(1, &m_EBO);        m_EBO = 0; }
-		if (m_VBO) { glDeleteBuffers(1, &m_VBO);        m_VBO = 0; }
-		if (m_VAO) { glDeleteVertexArrays(1, &m_VAO);   m_VAO = 0; }
-	}
-
-	void SMesh::MeshSetup() {
-		glGenVertexArrays(1, &m_VAO);
-        glGenBuffers(1, &m_VBO);
-		glGenBuffers(1, &m_EBO);
-
-        glBindVertexArray(m_VAO);
-
-        glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-        glBufferData(GL_ARRAY_BUFFER, m_vertices.size() * sizeof(float), m_vertices.data(), GL_STATIC_DRAW);
-		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_EBO);   // ← 注意目标
-		glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-			m_indices.size() * sizeof(uint32_t),
-			m_indices.data(),
-			GL_STATIC_DRAW);
-
-		for (const SVertexElement& e:m_layout.elements)
-		{
-			glVertexAttribPointer(e.location, e.size, e.type, GL_FALSE, m_layout.stride, (void*)e.offset);
-			glEnableVertexAttribArray(e.location);
-		}
-
-        glBindVertexArray(0);
-	}
-
-	void SMesh::Bind() const{
-		glBindVertexArray(m_VAO);
-	}
-	void SMesh::Unbind() const{
-		glBindVertexArray(0);
-	}
-	void SMesh::Draw() const{
-		if (m_indices.size() > 0)
-		{
-			glDrawElements(GL_TRIANGLES, (GLsizei)m_indices.size(), GL_UNSIGNED_INT, nullptr);
-		}
-		else {
-			int vertexCount = (int)(m_vertices.size() * sizeof(float) / m_layout.stride);
-			glDrawArrays(GL_TRIANGLES, 0, vertexCount);
-		}
+		LoadState = SAssetsLoadState::Loaded;
+		return this;
 	}
 }

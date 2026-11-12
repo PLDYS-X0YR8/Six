@@ -29,6 +29,11 @@ namespace Six {
 		// 读一个 *.sixproj.json。成功返回 true
 		bool Load(const SPath& path);
 
+		// ★ 加载项目资源目录(Assets Path)下的 *.sixasset.json 资产文件。
+		//   ★ 必须等 GL context 建好之后再调 —— 里面的 Mesh / Shader / Material
+		//   都要往 GPU 上传东西。引擎在 SApplication::CreateMainWindow() 里自动调。
+		bool LoadAssets() const;
+
 		// ---- 结构字段(来自 *.sixproj.json 本身) ----
 		const std::string& GetName() const;
 		// "Entry Point": 入口场景名
@@ -49,6 +54,22 @@ namespace Six {
 		// ---- 配置集 ----
 		// 所有配置集的 "config-name"(只是分组用的元信息, 查配置项时不用它)
 		std::vector<std::string> GetConfigSetNames() const;
+
+		// ---- ★ 指定配置集 ----
+		// 按 "asset-name" 取配置对象; 没有同名配置集返回 nullptr
+		//   例: GetConfigByName("window") -> editorconf.sixasset.json 那个配置集
+		const SProjConfig* GetConfigByName(const std::string& name) const;
+		SProjConfig*       GetConfigByName(const std::string& name);
+		// 只在 asset-name == configName 的那个配置集里取值(不串到别的配置集)
+		//   找不到配置集 / 没有这个 key / 类型不符 -> 返回 fallback
+		std::string GetConfigStrIn (const std::string& configName, const std::string& key, const std::string& fallback = "") const;
+		int         GetConfigIntIn (const std::string& configName, const std::string& key, int fallback = 0) const;
+		bool        GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback = false) const;
+		std::vector<float>       GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback = {}) const;
+		std::vector<std::string> GetConfigStrArrayIn  (const std::string& configName, const std::string& key, const std::vector<std::string>& fallback = {}) const;
+		std::vector<bool>        GetConfigBoolArrayIn (const std::string& configName, const std::string& key, const std::vector<bool>& fallback = {}) const;
+		// ★ 跨所有配置集列出所有 key (去重 + 字典序)
+		std::vector<std::string> GetAllConfigKeys() const;
 		// 顶层元信息(engine_version / config-name 等), 它们不在 items 里
 		std::string GetMeta(const std::string& key, const std::string& fallback = "") const;
 		size_t GetConfigCount() const;

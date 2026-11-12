@@ -1,5 +1,5 @@
 #pragma once
-#include "../GraphicsContext.h"
+#include "Core/Render/GraphicsContext.h"
 
 namespace Six {
 	class SIXAPI S_GLContext : public SGraphicsContext {

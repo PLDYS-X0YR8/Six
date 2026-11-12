@@ -11,6 +11,8 @@
 #include <sstream>
 #include <filesystem>
 #include <utility>
+#include <unordered_map>
+#include <cmath>
 
 #if _WIN32
 #include <Windows.h>

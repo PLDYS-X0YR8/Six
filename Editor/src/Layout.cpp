@@ -55,7 +55,7 @@ namespace SixEditor {
 		}
 	}
 
-	void SELayout::Apply(ImGuiID dockspaceId, const SEGUILayout& lay) {
+	void SELayout::Apply(ImGuiID dockspaceId, const SEGUILayout& lay, const std::vector<std::string>& skipTitles) {
 		// 1) 拆掉旧节点树
 		ImGui::DockBuilderRemoveNode(dockspaceId);
 		// 2) 建根节点。第二个参数是 ImGuiDockNodeFlags(1.93 起不再是 parent_id),
@@ -68,7 +68,15 @@ namespace SixEditor {
 		// 按方向分组 + 各方向总占比
 		std::vector<const SEGUILayoutElement*> left, right, up, down, center;
 		float totalLeft = 0.f, totalRight = 0.f, totalUp = 0.f, totalDown = 0.f;
+		// ★ 跳过不参与 dock 的窗口(独立窗口模式的 Game View)
+		auto isSkipped = [&skipTitles](const SEGUILayoutElement* e) {
+			for (const auto& t : skipTitles) {
+				if (t == e->title) return true;
+			}
+			return false;
+		};
 		for (const auto& e : lay.elements) {
+			if (isSkipped(&e)) continue;
 			switch (e.mode) {
 			case SELayoutDockMode::Left:   left.push_back(&e);   totalLeft  += e.ratio; break;
 			case SELayoutDockMode::Right:  right.push_back(&e);  totalRight += e.ratio; break;

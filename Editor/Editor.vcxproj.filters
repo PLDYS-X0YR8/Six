@@ -63,6 +63,12 @@
     <ClCompile Include="src\ProjectSetting.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="src\Testing\playercontroller.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Testing\FPSShow.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Log.h">
@@ -95,9 +101,16 @@
     <ClInclude Include="src\ProjectSetting.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="src\Testing\playercontroller.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Testing\FPSShow.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.dll" />
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.pdb" />
+    <None Include="assets\mat1.sixasset.json" />
   </ItemGroup>
 </Project>

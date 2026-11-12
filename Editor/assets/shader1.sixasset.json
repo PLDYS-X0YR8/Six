@@ -1,0 +1,8 @@
+{
+    "asset-name": "Shader1",
+    "asset-type": "Shader",
+    "items": {
+        "vertexShader": "#Shader/DefaultShader.vert",
+        "fragmentShader": "#Shader/DefaultShader.frag"
+    }
+}

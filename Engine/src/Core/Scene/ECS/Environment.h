@@ -19,9 +19,6 @@ namespace Six {
 		virtual bool Init() override;
 		virtual void Update() override;
 		virtual void End() override;
-		virtual std::string toStr() override {
-			return "SEnvironment";
-		}
 	private:
 		glm::vec3 m_sky{ 0.20f,0.22f,0.28f };
 		glm::vec3 m_ground{ 0.10f,0.09f,0.08f };

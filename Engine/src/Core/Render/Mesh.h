@@ -1,7 +1,11 @@
 #pragma once
 #include "spch.h"
+#include "../Assets/AssetsManager.h"
 
 namespace Six {
+	// 前置声明即可: SMesh 要持有材质引用, 但不需要 Material.h 的全部细节
+	class SMaterial;
+
 	struct SIXAPI SVertexElement {
 		int location = 0;
 		int size = 0;
@@ -14,15 +18,28 @@ namespace Six {
 		std::vector<SVertexElement> elements;
 		int stride = 0;
 	};
-	class SIXAPI SMesh {
+	// ★ 必须是 public 继承: class 默认 private 继承, private 的话
+	//   1) SAsset 的 public 成员(Type/LoadState) 在 SMesh* 上访问不到
+	//   2) SAssetsHandle::Get<SMesh>() 里的 dynamic_cast 会永远返回 nullptr
+	class SIXAPI SMesh : public SAsset {
 	public:
-		SMesh(SVertexLayout& layout, std::vector<float>& vertices, std::vector<uint32_t>& indices);
-		void Destroy();
-		void MeshSetup();
-		void Bind() const;
-		void Unbind() const;
-		void Draw() const;
-	private:
+		static SMesh* Create(SVertexLayout& layout, std::vector<float>& vertices, std::vector<uint32_t>& indices);
+		// ★ 空壳工厂: 只造对象不填数据, 等 Load(path) 把顶点读进来。
+		static SMesh* Create();
+		// ★ 资产自己读盘。网格资产文件长这样:
+		//     {"asset-type":"Mesh","items":{"mesh":"#Mesh/teapot.obj","material":"//mat1.sixasset.json"}}
+		//   -> 读 json -> 解析 mesh 指向的模型文件填顶点 -> 顺着 material 引用拿材质
+		//   成功返回 this, 失败返回 nullptr。
+		//   ★ 实现在 Mesh.cpp(不是 GL 层) —— assimp 头文件不进 GL 类。
+		SAsset* Load(SPath& path) override;
+		// ★ 网格资产可以自带材质引用(见 teapot.sixasset.json 的 "material" 字段)
+		std::shared_ptr<SMaterial> material;
+		virtual void Destroy() = 0;
+		virtual void MeshSetup() = 0;
+		virtual void Bind() const = 0;
+		virtual void Unbind() const = 0;
+		virtual void Draw() const = 0;
+	protected:
 		std::vector<float> m_vertices;
 		std::vector<uint32_t> m_indices;
 		uint32_t m_VAO = 0, m_VBO = 0,m_EBO = 0;

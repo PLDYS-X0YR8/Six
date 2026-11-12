@@ -1,5 +1,6 @@
 #include "Inspector.h"
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include "Testing/YSpin.h"
 
 namespace SixEditor {
@@ -25,12 +26,19 @@ namespace SixEditor {
 							trans->position = glm::vec3(pos[0], pos[1], pos[2]);
 						ImGui::Text("rotation");
 						ImGui::SameLine();
-						float rot[3] = { trans->rotation.x, trans->rotation.y, trans->rotation.z };
-						if (ImGui::DragFloat3("##Rotation", rot, 0.1f)) {
-							// 拖完必须重新归一化,否则 mat4_cast 出来的矩阵不是纯旋转 → 物体变形
-							// 注意: GLM 的四元数构造顺序是 (w, x, y, z) —— w 在前!
-							// 写成 quat(rot[0], rot[1], rot[2], w) 会把 rot[0] 当成 w,转轴全错。
-							trans->rotation = glm::normalize(glm::quat(trans->rotation.w, rot[0], rot[1], rot[2]));
+						// ★ 改成欧拉角(度)显示+编辑 —— Unity/Unreal 的做法。
+						//   原来显示的是四元数的 x/y/z, w 被隐式固定住:
+						//   拖动时 w 不变 -> 改出来的旋转轴是歪的
+						//   (normalize 只是把歪的拉回单位长度, 轴向已经错了)。
+						//   GLM 的 eulerAngles(q) 返回 (X角, Y角, Z角),
+						//   和 quat(x, y, z) 的构造顺序一致 -> 显示->编辑能原样往返。
+						const glm::vec3 eulerRad = glm::eulerAngles(trans->rotation);
+						float rot[3] = { glm::degrees(eulerRad.x), glm::degrees(eulerRad.y), glm::degrees(eulerRad.z) };
+						if (ImGui::DragFloat3("##Rotation", rot, 0.5f)) {
+							// ★ GLM 1.0.3 没有 quat(x,y,z) 三参构造, 从欧拉角只能用 quat(vec3)
+							//   (顺序 pitch=X, yaw=Y, roll=Z, 和 eulerAngles() 的返回顺序一致)
+							trans->rotation = glm::normalize(glm::quat(glm::vec3(
+								glm::radians(rot[0]), glm::radians(rot[1]), glm::radians(rot[2]))));
 						}
 						ImGui::Text("scale   ");
 						ImGui::SameLine();

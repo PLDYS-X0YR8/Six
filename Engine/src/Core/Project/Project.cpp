@@ -14,6 +14,9 @@ namespace Six {
 	const std::string& SProject::GetName() const {
 		return m_setting->GetName();
 	}
+	bool SProject::LoadAssets() const {
+		return m_setting ? m_setting->LoadAssets() : false;
+	}
 	const std::string& SProject::GetEntryPoint() const {
 		return m_setting->GetEntryPoint();
 	}
@@ -51,6 +54,30 @@ namespace Six {
 
 	std::vector<std::string> SProject::GetConfigSetNames() const {
 		return m_setting->GetConfigSetNames();
+	}
+	const SProjConfig* SProject::GetConfigByName(const std::string& name) const {
+		return m_setting ? m_setting->GetConfigByName(name) : nullptr;
+	}
+	std::string SProject::GetConfigStrIn(const std::string& configName, const std::string& key, const std::string& fallback) const {
+		return m_setting ? m_setting->GetConfigStrIn(configName, key, fallback) : fallback;
+	}
+	int SProject::GetConfigIntIn(const std::string& configName, const std::string& key, int fallback) const {
+		return m_setting ? m_setting->GetConfigIntIn(configName, key, fallback) : fallback;
+	}
+	bool SProject::GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback) const {
+		return m_setting ? m_setting->GetConfigBoolIn(configName, key, fallback) : fallback;
+	}
+	std::vector<float> SProject::GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback) const {
+		return m_setting ? m_setting->GetConfigFloatArrayIn(configName, key, fallback) : fallback;
+	}
+	std::vector<std::string> SProject::GetConfigStrArrayIn(const std::string& configName, const std::string& key, const std::vector<std::string>& fallback) const {
+		return m_setting ? m_setting->GetConfigStrArrayIn(configName, key, fallback) : fallback;
+	}
+	std::vector<bool> SProject::GetConfigBoolArrayIn(const std::string& configName, const std::string& key, const std::vector<bool>& fallback) const {
+		return m_setting ? m_setting->GetConfigBoolArrayIn(configName, key, fallback) : fallback;
+	}
+	std::vector<std::string> SProject::GetAllConfigKeys() const {
+		return m_setting ? m_setting->GetAllConfigKeys() : std::vector<std::string>();
 	}
 	std::string SProject::GetMeta(const std::string& key, const std::string& fallback) const {
 		return m_setting->GetMeta(key, fallback);

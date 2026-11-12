@@ -95,10 +95,13 @@ void main() {
     vec3 ambient = mix(uAmbient.ground, uAmbient.sky, hemi) * uAmbient.intensity;
     color += ambient * albedo * (1.0 - metal);
     for (int i=0;i<uDLightCount;i++){
-        // convention: uDLights[i].direction = scene→light (PardCode 风格)
-        // L = light→fragment,所以必须取反;不取反则 dot(N,L)<0,
-        // max(dot(N,L),0)=0 → BRDF_DirLight 返回 0 → cube 全黑
-        vec3 L = normalize(-uDLights[i].direction);
+        // ★ 约定: uDLights[i].direction = 【从表面指向光源】(scene→light)。
+        //   GLSL 里 L 的语义本来就是 fragment→light, 所以直接用它, 【不要取反】。
+        //   引擎侧 SDirLight::dir 就是这个语义
+        //   (dir = normalize(0.5,0.8,0.5) = 太阳在右上前方)。
+        //   ★ 之前这里写了 normalize(-direction): 光源被翻到 (-X,-Y,-Z),
+        //     而相机在 +Z 侧(OpenGL 约定) -> 朝向相机的正面全是背光面 -> 整个模型黑。
+        vec3 L = normalize(uDLights[i].direction);
         color += BRDF_DirLight(albedo,metal,rough,N,V,L,uDLights[i].color) * uDLights[i].intensity;
     }
 

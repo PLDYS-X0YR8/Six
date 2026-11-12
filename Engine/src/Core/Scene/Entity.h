@@ -189,12 +189,22 @@ namespace Six {
             std::vector<SEntity*> res;
             for (auto& up : m_children)
             {
-                // 注意: unique_ptr 的 operator bool 是 explicit 的,
-                // 不能参与内置 && 的重载决议(需要隐式转换序列) -> 必须用 .get()
                 if (up.get() != nullptr && predicate(*up))
                 {
                     res.push_back(up.get());
                 }
+            }
+            return res;
+        }
+        template <typename Predicate>
+        std::vector<SEntity*> FilterRecursive(Predicate predicate) {
+            std::vector<SEntity*> res;
+            for (auto& up : m_children) {
+                if (!up) continue;
+                if (predicate(*up)) res.push_back(up.get());
+                // ★ 递归子节点
+                auto sub = up->FilterRecursive(predicate);
+                res.insert(res.end(), sub.begin(), sub.end());
             }
             return res;
         }

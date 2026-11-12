@@ -55,7 +55,12 @@ namespace Six {
 			return glm::normalize(glm::vec3(glm::mat4_cast(rotation)[1]));
 		}
 		glm::vec3 GetForward() {
-			return glm::normalize(glm::vec3(glm::mat4_cast(rotation)[2]));
+			// ★ OpenGL 约定: 相机看向局部 -Z(而不是 +Z)。
+			//   原来返回 +Z 时, lookAt 算出的 right = cross(f, up) = (-1,0,0),
+			//   屏幕右变成了世界 -X -> 水平轴整体镜像:
+			//   相机往 -X 走时, 画面里的方块也往左跑(应该是往右)。
+			//   GetRight()/GetUp() 本来就是 -Z 约定下的正确值, 只有这里多了个符号。
+			return glm::normalize(-glm::vec3(glm::mat4_cast(rotation)[2]));
 		}
 		glm::mat4 GetMatrix() const {
 			glm::mat4 translationMatrix = glm::translate(glm::mat4(1.0f), position);
@@ -74,9 +79,6 @@ namespace Six {
 				}
 			}
 			return localMatrix;
-		}
-		std::string toStr() override {
-			return "STransform";
 		}
 	};
 }

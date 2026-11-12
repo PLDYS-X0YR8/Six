@@ -6,8 +6,8 @@ namespace Six {
 		return SRenderer::Get().Init();
 	}
 	void SRenderSystem::Update() {
-		auto renderEntities = m_owner->Filter([](const SEntity& e) {return e.HasComponent<SRenderRes>();});
-		auto lightEntities = m_owner->Filter([](const SEntity& e) {return e.HasComponent<SDirLight>();});
+		auto renderEntities = m_owner->FilterRecursive([](const SEntity& e) {return e.HasComponent<SRenderRes>();});
+		auto lightEntities = m_owner->FilterRecursive([](const SEntity& e) {return e.HasComponent<SDirLight>();});
 		for (const auto& entity : renderEntities) {
 			const auto& renderRes = entity->GetComponent<SRenderRes>();
 			SRenderCommand command;
@@ -45,7 +45,7 @@ namespace Six {
 	}
 
 	SCamera* SRenderSystem::findMainCam() {
-		auto camEntities = m_owner->Filter([](const SEntity& e) {return e.HasComponent<SCamera>();});
+		auto camEntities = m_owner->FilterRecursive([](const SEntity& e) {return e.HasComponent<SCamera>();});
 		for (const auto& entity : camEntities) {
 			const auto& cam = entity->GetComponent<SCamera>();
 			if (cam && cam->is_main) {

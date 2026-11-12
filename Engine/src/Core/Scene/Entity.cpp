@@ -64,14 +64,28 @@ namespace Six {
 		{
 			for (size_t i = 0; i < m_systems.size(); i++)
 			{
-				ok &= m_systems[i]->Init();
+				bool res = m_systems[i]->Init();
+				if (!res)
+				{
+					std::cout << "[init] System " << m_systems[i]->GetName() << " Failed to Init" << "\n";
+				}
+				ok &= res;
 			}
 		}
 		else {
 			for (size_t i = 0; i < m_programs.size(); i++)
 			{
-				ok &= m_programs[i]->Init();
+				bool res = m_programs[i]->Init();
+				if (!res)
+				{
+					std::cout << "[init] Program " << m_programs[i]->GetName() << " Failed to Init" << "\n";
+				}
+				ok &= res;
 			}
+		}
+		for (size_t i = 0; i < m_children.size(); i++)
+		{
+			if (m_children[i]) ok &= m_children[i]->Init();
 		}
 		return ok;
 	}
@@ -83,18 +97,18 @@ namespace Six {
 			{
 				if (m_systems[i] && m_systems[i]->IsEnable()) m_systems[i]->Update();
 			}
-			for (size_t i = 0; i < m_children.size(); i++)
-			{
-				// 防御: m_children 里理论上不该有 null(DetachFromParent 会清干净),
-				// 但一旦有, m_children[i]->IsEnable() 就是空指针解引用
-				if (m_children[i] && m_children[i]->IsEnable()) m_children[i]->Update();
-			}
 		}
 		else {
 			for (size_t i = 0; i < m_programs.size(); i++)
 			{
 				if (m_programs[i] && m_programs[i]->IsEnable()) m_programs[i]->Update();
 			}
+		}
+		for (size_t i = 0; i < m_children.size(); i++)
+		{
+			// 防御: m_children 里理论上不该有 null(DetachFromParent 会清干净),
+			// 但一旦有, m_children[i]->IsEnable() 就是空指针解引用
+			if (m_children[i] && m_children[i]->IsEnable()) m_children[i]->Update();
 		}
 	}
 
@@ -111,6 +125,11 @@ namespace Six {
 			{
 				m_programs[i]->End();
 			}
+		}
+		// ★ 跟 Init()/Update() 对称: 子节点上的 Program 也要 End()
+		for (size_t i = 0; i < m_children.size(); i++)
+		{
+			if (m_children[i]) m_children[i]->End();
 		}
 	}
 

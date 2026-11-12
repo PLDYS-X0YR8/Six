@@ -1,16 +1,16 @@
 #include "spch.h"
 #include "RenderAPI.h"
-#include "GL/GLRenderAPI.h"
+#include "Core/Platform/GL/GLRenderAPI.h"
 //#include "VK/VKRenderAPI.h"
 //#include "DX/DXRenderAPI.h"
 
 namespace Six {
-	SRenderAPI::SBackendAPI SRenderAPI::s_backend = SRenderAPI::SBackendAPI::OpenGL;
+	SRenderAPI::SRenderBackendAPI SRenderAPI::s_backend = SRenderAPI::SRenderBackendAPI::OpenGL;
 	SRenderAPI* SRenderAPI::Create() {
 		switch (s_backend) {
-		case SBackendAPI::OpenGL:return new S_GLRenderAPI();
-		//case SBackendAPI::Vulkan:return new S_VKRenderAPI();
-		//case SBackendAPI::DirectX:return new S_DXRenderAPI();
+		case SRenderBackendAPI::OpenGL:return new S_GLRenderAPI();
+		//case SRenderBackendAPI::Vulkan:return new S_VKRenderAPI();
+		//case SRenderBackendAPI::DirectX:return new S_DXRenderAPI();
 		}
 		return nullptr;
 	}

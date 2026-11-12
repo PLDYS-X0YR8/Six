@@ -19,9 +19,9 @@ namespace Six {
 #ifdef _WIN32
 		SetConsoleOutputCP(CP_UTF8);
 #endif
-		SApplication* app = CreateApplication();
 		STimer timer;
 		timer.Init();
+		SApplication* app = CreateApplication();
 
 		SAppContext::SetApp(app);
 		SAppContext::SetTimer(&timer);

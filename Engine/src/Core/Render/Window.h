@@ -5,6 +5,11 @@
 struct GLFWwindow;
 namespace Six {
 class SGraphicsContext;
+
+	// ★ 窗口属于哪个环境 —— 决定这个窗口的输入是否驱动游戏逻辑。
+	//   Editor : 编辑器窗口(Inspector / Hierarchy 这些面板)
+	//   Runtime: 游戏窗口(独立的 Game View 窗口 / Sandbox 的主窗口)
+	enum class SWindowEnvironment { Editor, Runtime };
 	class SIXAPI SWindow {
 	private:
 		struct SWindowData {
@@ -16,8 +21,19 @@ class SGraphicsContext;
 		};
 	public:
 		~SWindow();
-		SWindow(int w,int h,std::string t,bool& ok);
-		bool OnInit();
+		// ★ share = 要共享的那个 GLFWwindow*(第二个渲染窗口用); nullptr = 独立 context
+		//   env   = 这个窗口属于哪个环境(见 SWindowEnvironment)
+		SWindow(int w, int h, std::string t, bool& ok,
+			GLFWwindow* share = nullptr,
+			SWindowEnvironment env = SWindowEnvironment::Runtime);
+		bool OnInit(GLFWwindow* share = nullptr);
+		// ★ 把这个窗口的 GL context 设为当前
+		void MakeCurrent();
+		// ★ 只 swap 不 poll(多窗口时各自 swap)
+		void SwapBuffers();
+		// 像素尺寸(考虑 DPI 缩放) —— 渲染 viewport 要用这个
+		int GetPixelWidth() const;
+		int GetPixelHeight() const;
 		void OnUpdate();
 		void OnShutdown();
 		bool ShouldClose();
@@ -28,14 +44,21 @@ class SGraphicsContext;
 		void SetHeight(int h);
 		void SetTitle(std::string t);
 		const SWindowData& GetData() const;
-		const SWindowData& GetData();
+		SWindowData& GetData();
 
 		inline GLFWwindow* GetNativeWindow() {
 			return m_window;
 		}
+		SWindowEnvironment GetEnvironment() const { return m_env; }
+
+		// ★ 静态查询: 这个 GLFWwindow* 属于哪个环境(找不到 -> Editor, 保守)
+		static SWindowEnvironment GetEnvironmentOf(const void* glfwWindow);
+		// ★ 找 Runtime 环境的窗口(锁鼠标要锁它, 不是主窗口)
+		static void* GetRuntimeWindow();
 	private:
 		GLFWwindow* m_window = nullptr;
 		SGraphicsContext* m_context = nullptr;
 		SWindowData m_data;
+		SWindowEnvironment m_env = SWindowEnvironment::Runtime;
 	};
 }

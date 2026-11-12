@@ -1,29 +1,27 @@
 #include "Game.h"
 #include "MyProgram.h"   // 读 *.sixconf.json 的窗口参数
+#include <random>
 
 void Game::OnUpdate() {
     m_scene->Update();
-    m_win->OnUpdate();
+    // 窗口归 SApplication 所有, 这里只借用
+    if (auto* win = GetWindow()) win->OnUpdate();
 }
 
 bool Game::OnInit() {
     bool ok = true;
-    // 窗口参数改走项目配置(sandboxconf.sixconf.json);
-    // 没有项目配置 / 键不存在时退回默认值
-    int w = Six::GetConfigInt("window-width", 800);
-    int h = Six::GetConfigInt("window-height", 800);
-    std::string title = Six::GetConfigStr("window-title", "SixEngine Sandbox");
     const std::string entry = Six::SGetProject()->GetEntryPoint();
-    m_win = new Six::SWindow(w, h, title, ok);
-    m_win->SetVsync(Six::GetConfigBool("window-vsync", true));
-    Six::SRenderer::Get().SetWindow(m_win);
+    // 窗口由 SApplication 创建并拥有(尺寸/标题走项目配置), Renderer 只借用
+    if (!CreateMainWindow()) return false;
     auto layout = Six::SVertexLayout();
     layout.elements.push_back({ 0, 3, 0x1406, 0 });                     // pos @ offset 0
     layout.elements.push_back({ 1, 2, 0x1406, 3*sizeof(float) });       // uv @ offset 12
     layout.elements.push_back({ 2, 3, 0x1406, 5*sizeof(float) });       // normal @ offset 20
     layout.stride = 8 * sizeof(float);
-    auto shader = new Six::SShader((Six::SGetEngineDllDir()/"assets"/"DefaultShader.vert").string(), (Six::SGetEngineDllDir()/"assets"/"DefaultShader.frag").string());
-    auto mesh = new Six::SMesh(layout, m_vertices, m_indices);
+    // shared_ptr: resource ownership moves to SRenderRes, material/mesh may be shared by several entities
+    auto shader = std::shared_ptr<Six::SShader>(Six::SShader::Create((Six::SGetEngineDllDir()/"builtins"/"Shader"/"DefaultShader.vert").string(), (Six::SGetEngineDllDir()/"builtins"/"Shader"/"DefaultShader.frag").string()));
+    auto mesh = std::shared_ptr<Six::SMesh>(Six::SMesh::Create(layout, m_vertices, m_indices));
+	auto mat = Six::SMaterial::MakeDefault(shader);
     // 场景名直接用 proj 的 "Entry Point"(proj 里写什么就是什么, 不做回退兜底)
     m_scene = Six::SEntity::Create(entry,Six::SEntityType::Scene);
     // 场景要先挂到 root 并设为 active,基类 SApplication::OnInit() 会去 Init 它
@@ -44,28 +42,47 @@ bool Game::OnInit() {
     {
         auto transform = square->CreateComponent<Six::STransform>();
         transform->position = glm::vec3(0.0f, 0.0f, 0.0f);
-        square->CreateComponent<Six::SRenderRes>(mesh, Six::SMaterial::MakeDefault(shader));
+        square->CreateComponent<Six::SRenderRes>(mesh,mat);
         square->CreateProgram<MyProgram>();
     }
     {
         auto transform = camera->CreateComponent<Six::STransform>();
-        transform->position = glm::vec3(0.0f, 0.0f, -3.0f);
+        // 相机现在朝局部 -Z 看(OpenGL 约定), 所以要站在 +Z 侧才能看到原点的方块
+        transform->position = glm::vec3(0.0f, 0.0f, 3.0f);
         transform->rotation = glm::radians(glm::vec3(0.f, 0.f, -1.f));
         auto camcom = camera->CreateComponent<Six::SCamera>();
         camcom->is_main = true;
     }
+	std::mt19937 rng(static_cast<unsigned int>(std::random_device{}()));
+	std::uniform_real_distribution<float> distXY(-6.0f, 6.0f);
+	std::uniform_real_distribution<float> distZ(-12.0f, 0.0f);
+	std::uniform_real_distribution<float> distRot(-180.0f, 180.0f);
+	for (int i = 0;i < 10;i++) {
+		auto entity = m_scene->CreateChild("Child " + std::to_string(i));
+		auto transform = entity->CreateComponent<Six::STransform>();
+		// z 范围全在相机(0,0,3)前方 —— 相机朝 -Z 看, z>3 的会在背后看不见
+		transform->position = glm::vec3(distXY(rng), distXY(rng), distZ(rng));
+		// rotation 是 glm::quat, 这里用欧拉角给随机朝向:
+		//   glm::quat 有个单参构造 qua(vec3 eulerAngles), 单位是【弧度】(pitch/yaw/roll)
+		transform->rotation = glm::radians(glm::vec3(distRot(rng), distRot(rng), distRot(rng)));
+		entity->CreateComponent<Six::SRenderRes>(mesh,mat);
+	}
 	m_scene->CreateSystem<Six::SRenderSystem>();
+	// ★ 环境光: 没有它 uAmbient.* 从来没被 SetUniform -> 默认全 0
+	//   -> 未受光的面是【纯黑】而不是环境光的灰。
+	m_scene->CreateSystem<Six::SEnvironment>()->SetIntensity(3);
 	// 基类 OnInit 负责 m_activeScene->Init(),这里不要再手动 Init,否则会 Init 两次
 	ok &= Six::SApplication::OnInit();
     return ok;
 }
 
 void Game::OnShutdown() {
-	m_win->OnShutdown();
+	// 窗口由 ~SApplication 统一销毁, 这里不再自己关
 	m_scene->End();
 	m_scene->Delete();
 }
 
 bool Game::ShouldClose() {
-	return m_win->ShouldClose() || !m_running;
+	auto* win = GetWindow();
+	return (win && win->ShouldClose()) || !m_running;
 }

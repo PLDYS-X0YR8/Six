@@ -12,8 +12,5 @@ namespace Six {
 		SIX_COMPONENT(SDirLight)
 	public:
 		glm::vec3 dir{ 0.f,0.f,0.f };
-		std::string toStr() override {
-			return "Direction Light";
-		}
 	};
 }

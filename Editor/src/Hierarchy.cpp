@@ -4,7 +4,11 @@ namespace SixEditor {
 	void SEHierarchy::Render() {
 		if (m_open) {
 			if (ImGui::Begin("Hierarchy", &m_open)) {
-				if (ImGui::TreeNode("Scene")) {
+				// ★ DefaultOpen: 默认展开。
+				//   ImGui 的 TreeNode 默认是折叠的, 折叠时整块内容都不画 ——
+				//   刚打开编辑器时 Hierarchy 看着像"空的"(其实只是没展开)。
+				//   注意: 这版 ImGui 只有 TreeNodeEx 有带 flags 的重载, TreeNode 没有。
+				if (ImGui::TreeNodeEx("Scene", ImGuiTreeNodeFlags_DefaultOpen, "Scene")) {
 					auto* selected = SEContext::Get().selected;
 					auto asc = Six::SGetApp()->GetActiveScene();
 					if (ImGui::BeginPopupContextWindow("HierarchyContext", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {

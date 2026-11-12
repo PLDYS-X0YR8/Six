@@ -57,7 +57,10 @@ namespace SixEditor {
 		bool NeedsRebuild() const { return m_needRebuild; }
 		void MarkBuilt() { m_needRebuild = false; }
 
-		void Apply(ImGuiID dockspaceId, const SEGUILayout& lay);
+		// ★ skipTitles: 不参与 dock 的窗口标题。
+		//   Game View 跑独立窗口时必须剔除 —— dock 里的窗口 DockIsActive=true,
+		//   ImGui 不可能把它 detached 成独立 OS 窗口。
+		void Apply(ImGuiID dockspaceId, const SEGUILayout& lay, const std::vector<std::string>& skipTitles = {});
 
 	private:
 		static std::map<std::string, SEGUILayout> MakePresets() {

@@ -21,7 +21,13 @@ namespace Six{
 		virtual std::string toString() const = 0;
 		template <typename T>
 		bool is() const { return GetTypeId() == T::GetStaticTypeId(); }
+
+		// ★ 事件来源窗口(GLFWwindow*): 多窗口时靠它区分输入来自
+		//   编辑器窗口还是游戏窗口(GLFW 的回调本来就带这个参数, 之前被丢掉了)。
+		void SetSourceWindow(void* w) { m_sourceWindow = w; }
+		void* GetSourceWindow() const { return m_sourceWindow; }
 	private:
+		void* m_sourceWindow = nullptr;
 		static size_t m_nextid;
 	};
 

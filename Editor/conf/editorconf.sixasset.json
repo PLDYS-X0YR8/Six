@@ -1,0 +1,12 @@
+{
+    "asset-name": "window",
+    "asset-type": "Config",
+    "items": {
+        "window-width":1280,
+        "window-height":720,
+        "window-vsync":false,
+        "window-title": "SixEngine Editor",
+        "window-clear-color": [ 1.0, 1.0, 1.0, 1.0 ],
+        "windowed": false
+    }
+}

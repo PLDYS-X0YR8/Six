@@ -1,6 +1,7 @@
 #pragma once
 #include "sixcore.h"
 #include <filesystem>
+#include <glm/glm.hpp>
 
 namespace Six {
 	class SIXAPI STexture {
@@ -15,11 +16,15 @@ namespace Six {
 		virtual unsigned int GetHeight() const { return m_height; }
 		virtual unsigned int GetChannels() const { return m_channels; }
 		virtual unsigned char* GetData() const { return m_data; }
+		// ★ 纯色贴图(generateMaterial 生成的 albedo/metallic/roughness/AO/normal/mask 用这个)
+		//   channels: 1 = 灰度(取 color.r) / 3 = RGB / 4 = RGBA(alpha 恒 255)
+		static STexture* MakeFromColor(unsigned int width, unsigned int height, unsigned int channels, glm::vec3 color);
 	protected:
-		unsigned int m_id;
-		int m_width;
-		int m_height;
-		int m_channels;
-		unsigned char* m_data;
+		unsigned int m_id = 0;
+		int m_width = 0;
+		int m_height = 0;
+		int m_channels = 0;
+		// ★ m_data 统一由 new[] 分配, 析构里 delete[] 释放
+		unsigned char* m_data = nullptr;
 	};
 }

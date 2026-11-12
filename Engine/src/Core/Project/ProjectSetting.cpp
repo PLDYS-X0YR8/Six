@@ -1,6 +1,10 @@
 #include "spch.h"
 #include "ProjectSetting.h"
 #include "ProjectConf.h"
+#include "Core/Render/Shader.h"
+#include "Core/Render/Mesh.h"
+#include "Core/Render/graphicObj/Material.h"
+#include "Core/Assets/Model.h"
 #include <algorithm>
 #include <iostream>
 
@@ -10,7 +14,8 @@ namespace Six {
 		std::string name;
 		std::string entryPoint;
 		SPath assetsPath;
-		std::vector<std::unique_ptr<SProjConfig>> configs;
+		// ★ shared_ptr: 配置资产由 SAssetsManager 持有, 这里共享同一份
+		std::vector<std::shared_ptr<SProjConfig>> configs;
 
 		// ★ 可编辑物化缓存(P 版本用): key -> 值
 		//   第一次被 P 版本访问时从 json 取值填进来, 之后指针稳定。
@@ -30,7 +35,7 @@ namespace Six {
 		// 在所有 conf 文件里按 key 查找, 第一个命中即返回
 		// origin(可选): 命中的那个文件的绝对路径
 		template <typename T>
-		bool LookupInConfigs(const std::vector<std::unique_ptr<SProjConfig>>& configs,
+		bool LookupInConfigs(const std::vector<std::shared_ptr<SProjConfig>>& configs,
 			const std::string& key, T& out, std::string* origin = nullptr) {
 			for (const auto& conf : configs) {
 				if (!conf) continue;
@@ -53,6 +58,16 @@ namespace Six {
 			}
 			return false;
 		}
+
+		// ★ 资产/配置文件的后缀判定 —— 两个名字都认:
+		//   ".sixasset.json"  现在在用的
+		//   ".sixassets.json" 之前的旧名(留着兼容, 已有的老文件不用改名)
+		// ★ 这里只做粗筛: 到底是配置还是资产, 由文件里的 "asset-type" 字段决定
+		//   (SAssetsManager 按文件头派发), 不靠扩展名区分职责。
+		inline bool IsSixAssetFile(const std::filesystem::path& p) {
+			const std::string n = p.filename().string();
+			return n.ends_with(".sixasset.json") || n.ends_with(".sixassets.json");
+		}
 	}
 
 	SProjSetting::SProjSetting() : m_impl(std::make_unique<Impl>()) {
@@ -73,8 +88,8 @@ namespace Six {
 		m_impl->assetsPath = SPath(js.value("Assets Path", std::string("./assets")));
 
 		m_impl->configs.clear();
-		// ★ 配置目录: "Config Path": "./conf"
-		//   扫描该目录下所有 *.sixconf.json。
+		// ★ 配置资产目录: "Config Path": "./conf"
+		//   扫描该目录下所有 *.sixassets.json。
 		//   ★ directory_iterator 的遍历顺序不保证 -> 必须排序,
 		//     否则"同名 key 先命中哪个配置集"会随机漂。
 		const std::string confDir = js.value("Config Path", std::string("./conf"));
@@ -84,19 +99,33 @@ namespace Six {
 		for (auto it = std::filesystem::directory_iterator(dir, ec);
 			 !ec && it != std::filesystem::directory_iterator();
 			 it.increment(ec)) {
-			if (it->path().filename().string().ends_with(".sixconf.json"))
+			if (IsSixAssetFile(it->path()))
 				confFiles.push_back(it->path());
 		}
 		std::sort(confFiles.begin(), confFiles.end());
 		if (confFiles.empty()) {
-			std::cerr << "[ProjectSetting] 配置目录里没有 *.sixconf.json: " << dir.string() << std::endl;
+			std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << dir.string() << std::endl;
 		}
+		// ★ 走资产系统: 注册 Config 类型的 creator, 由 Manager 按文件里的
+		//   "asset-type" 决定用哪个类型 -> 建空壳 -> 调资产自己的 Load(path)
+		//   -> 去重/注册/生命周期都归 Manager。
+		auto& mgr = Six::SAssetsManager::GetInstance();
+		mgr.RegisterCreator(Six::SAssetsType::Config, &SProjConfig::Create);
 		for (const auto& f : confFiles) {
-			auto conf = std::make_unique<SProjConfig>();
-			if (!conf->Load(SPath(f))) {
-				std::cerr << "[ProjectSetting] 配置文件加载失败: " << f.string() << std::endl;
+			// ★ 非 const: Load(SPath&) 收的是可写引用
+			Six::SPath confPath(f);
+			const auto handle = mgr.LoadAsset(confPath);
+			auto conf = mgr.GetAssetAs<SProjConfig>(handle.uuid);
+			if (!conf) {
+				std::cerr << "[ProjectSetting] 配置资产加载失败: " << f.string() << std::endl;
 				continue;
 			}
+			// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
+			if (!conf->Load(confPath)) {
+				std::cerr << "[ProjectSetting] 配置资产读取失败: " << f.string() << std::endl;
+				continue;
+			}
+			conf->LoadState = Six::SAssetsLoadState::Loaded;
 			m_impl->configs.push_back(std::move(conf));
 		}
 
@@ -106,6 +135,54 @@ namespace Six {
 		m_impl->boolSlots.clear();
 		m_impl->keyOrigin.clear();
 		return true;
+	}
+
+	// ★ 加载项目资源目录下的资产文件(*.sixasset.json)
+	//   和 conf 不同: 资产会被真的建出来(网格上传 GPU / 着色器编译 / 贴图解码),
+	//   所以【必须在 GL context 活着的时候调】。
+	bool SProjSetting::LoadAssets() const {
+		auto& mgr = Six::SAssetsManager::GetInstance();
+
+		// ★ 注册各类型的"建空壳工厂" —— Manager 拿到空壳后调资产自己的 Load(path)
+		mgr.RegisterCreator(Six::SAssetsType::Shader, []() -> std::shared_ptr<Six::SAsset> {
+			return std::shared_ptr<Six::SAsset>(Six::SShader::Create());
+		});
+		mgr.RegisterCreator(Six::SAssetsType::Material, []() -> std::shared_ptr<Six::SAsset> {
+			return Six::SMaterial::Create();
+		});
+		mgr.RegisterCreator(Six::SAssetsType::Mesh, []() -> std::shared_ptr<Six::SAsset> {
+			return std::shared_ptr<Six::SAsset>(Six::SMesh::Create());
+		});
+		// ★ Model = 一棵树(node 层级 + N 块几何), 实例化后变成 entity 父子层级
+		mgr.RegisterCreator(Six::SAssetsType::Model, []() -> std::shared_ptr<Six::SAsset> {
+			return Six::SModel::Create();
+		});
+
+		const auto dir = m_impl->assetsPath.ToPath();
+		std::error_code ec;
+		std::vector<std::filesystem::path> assetFiles;
+		for (auto it = std::filesystem::directory_iterator(dir, ec);
+			 !ec && it != std::filesystem::directory_iterator();
+			 it.increment(ec)) {
+			if (IsSixAssetFile(it->path()))
+				assetFiles.push_back(it->path());
+		}
+		// ★ 排序: directory_iterator 的遍历顺序不保证
+		std::sort(assetFiles.begin(), assetFiles.end());
+
+		size_t ok = 0;
+		for (const auto& f : assetFiles) {
+			Six::SPath p(f);
+			const auto handle = mgr.LoadAsset(p);
+			if (!handle.IsValid()) {
+				std::cerr << "[ProjectSetting] 资产加载失败: " << f.string() << std::endl;
+				continue;
+			}
+			++ok;
+		}
+		std::cout << "[ProjectSetting] 资产加载完成: " << ok << "/" << assetFiles.size()
+			<< " (目录 " << dir.string() << ")" << std::endl;
+		return ok > 0;
 	}
 
 	// ---------------- 只读 ----------------
@@ -252,9 +329,57 @@ namespace Six {
 	std::vector<std::string> SProjSetting::GetConfigSetNames() const {
 		std::vector<std::string> names;
 		for (const auto& conf : m_impl->configs) {
-			if (conf) names.push_back(conf->GetConfigName());
+			if (conf) names.push_back(conf->GetAssetName());
 		}
 		return names;
+	}
+
+	// ---------------- ★ 指定配置集 ----------------
+	const SProjConfig* SProjSetting::GetConfigByName(const std::string& name) const {
+		for (const auto& conf : m_impl->configs) {
+			if (conf && conf->GetAssetName() == name) return conf.get();
+		}
+		return nullptr;
+	}
+	SProjConfig* SProjSetting::GetConfigByName(const std::string& name) {
+		for (const auto& conf : m_impl->configs) {
+			if (conf && conf->GetAssetName() == name) return conf.get();
+		}
+		return nullptr;
+	}
+	std::string SProjSetting::GetConfigStrIn(const std::string& configName, const std::string& key, const std::string& fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetStr(key, fallback) : fallback;
+	}
+	int SProjSetting::GetConfigIntIn(const std::string& configName, const std::string& key, int fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetInt(key, fallback) : fallback;
+	}
+	bool SProjSetting::GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetBool(key, fallback) : fallback;
+	}
+	std::vector<float> SProjSetting::GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetFloatArray(key, fallback) : fallback;
+	}
+	std::vector<std::string> SProjSetting::GetConfigStrArrayIn(const std::string& configName, const std::string& key, const std::vector<std::string>& fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetStrArray(key, fallback) : fallback;
+	}
+	std::vector<bool> SProjSetting::GetConfigBoolArrayIn(const std::string& configName, const std::string& key, const std::vector<bool>& fallback) const {
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetBoolArray(key, fallback) : fallback;
+	}
+	std::vector<std::string> SProjSetting::GetAllConfigKeys() const {
+		std::vector<std::string> all;
+		for (const auto& conf : m_impl->configs) {
+			if (!conf) continue;
+			for (const auto& k : conf->GetKeys()) all.push_back(k);
+		}
+		std::sort(all.begin(), all.end());
+		all.erase(std::unique(all.begin(), all.end()), all.end());
+		return all;
 	}
 	std::string SProjSetting::GetMeta(const std::string& key, const std::string& fallback) const {
 		// 顶层元信息(engine_version / config-name 等), 不在 items 里

@@ -9,14 +9,20 @@ namespace Six{
 	SIXAPI std::filesystem::path SGetProjectRoot();
 
 	// 把原始路径串解析成绝对路径(实现见 FileSystem.cpp):
-	//   #xxx    -> 引擎内置资源 <EngineDllDir>/assets/builtin/xxx
-	//   //xxx   -> <项目根>/xxx          (项目虚拟路径前缀)
+	//   #xxx    -> 引擎内置资源 <EngineDllDir>/builtins/xxx
+	//   //xxx   -> 项目资源     <项目根>/assets/xxx   (项目虚拟路径前缀)
 	//   相对路径 -> <项目根>/xxx
 	//   绝对路径 -> 原样
 	// 放在 .cpp 是因为它要用到 SGetProjectRoot / SGetEngineDllDir,
 	// 而 SPath 是 dllimport 类型,不能在头文件里直接调这些导出函数。
 	SIXAPI std::filesystem::path SResolvePath(const std::string& raw);
 
+    // ★ SPath 自带两个资源命名空间(解析在 SResolvePath 里):
+    //   "#xxx"   -> 引擎内置  <EngineDllDir>/builtins/xxx
+    //   "//xxx"  -> 项目资源  <项目根>/assets/xxx
+    //   其他     -> 相对项目根 / 绝对路径原样
+    //   所以 SPath("#Mesh/teapot.obj") 和 SPath("//mat1.sixasset.json") 到处都能直接用,
+    //   不用再单独写一套资源引用解析。
     struct SIXAPI SPath {
         std::string path_str;
 
@@ -84,4 +90,5 @@ namespace Six{
 	SIXAPI SPath SGetAssetDir();
 	// Engine.dll 所在目录
 	SIXAPI SPath SGetEngineDllDir();
+
 }

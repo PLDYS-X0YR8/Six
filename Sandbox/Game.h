@@ -11,7 +11,7 @@ public: // 2. 加上 public:
 	void OnShutdown() override;
 	bool ShouldClose() override;
 private:
-	Six::SWindow* m_win = nullptr;
+	// 窗口不在这里存 —— 归 SApplication 所有, 用 GetWindow() 取
 	Six::SEntity* m_scene = nullptr;
     // cube vertex: pos(3) + uv(2) + normal(3) = 8 floats/vertex, stride = 8*sizeof(float)
     // normal = normalize(position) — symmetric cube 的每个 vertex 自然 smooth normal

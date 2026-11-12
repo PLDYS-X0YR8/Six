@@ -41,8 +41,5 @@ namespace Six {
 			auto trans = m_owner->GetComponent<STransform>();
 			return glm::lookAt(trans->position, trans->position+trans->GetForward(), { 0.f,1.f,0.f });
 		}
-		std::string toStr() override {
-			return "Camera foSize:" + std::to_string(foSize);
-		}
 	};
 }

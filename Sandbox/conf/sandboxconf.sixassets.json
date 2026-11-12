@@ -1,6 +1,6 @@
 {
-    "engine_version": "1.0.1",
-    "config-name": "window",
+    "asset-name": "window",
+    "asset-type": "Config",
     "items": {
         "window-width":800,
         "window-height":800,

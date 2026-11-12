@@ -1,279 +1,121 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="源文件">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="头文件">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
-    <Filter Include="资源文件">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
+    <ClCompile Include="src\Core\Platform\GL\GLContext.cpp" />
+    <ClCompile Include="src\Core\Platform\GL\GLRenderAPI.cpp" />
+    <ClCompile Include="src\Core\Platform\GL\GLMesh.cpp" />
+    <ClCompile Include="src\Core\Platform\GL\GLShader.cpp" />
+    <ClCompile Include="src\Core\Platform\GL\graphicObj\GLTexture.cpp" />
+    <ClCompile Include="src\Core\Platform\GL\graphicObj\GLViewport.cpp" />
+    <ClCompile Include="src\Core\Render\graphicObj\Material.cpp" />
+    <ClCompile Include="src\Core\Render\graphicObj\Texture.cpp" />
+    <ClCompile Include="src\Core\Render\graphicObj\TextureCache.cpp" />
+    <ClCompile Include="src\Core\Render\graphicObj\Viewport.cpp" />
+    <ClCompile Include="src\Core\Render\GraphicsContext.cpp" />
+    <ClCompile Include="src\Core\Render\Mesh.cpp" />
+    <ClCompile Include="src\Core\Render\MeshLoader.cpp" />
+    <ClCompile Include="src\Core\Render\RenderAPI.cpp" />
+    <ClCompile Include="src\Core\Render\Shader.cpp" />
+    <ClCompile Include="src\Core\Application.cpp" />
+    <ClCompile Include="src\Core\AppContext.cpp" />
+    <ClCompile Include="src\Core\Event\EventQueue.cpp" />
+    <ClCompile Include="src\Core\Assets\AssetsManager.cpp" />
+    <ClCompile Include="src\Core\Assets\FileSystem.cpp" />
+    <ClCompile Include="src\Core\Assets\Json.cpp" />
+    <ClCompile Include="src\Core\Assets\Model.cpp" />
+    <ClCompile Include="src\Core\Project\Project.cpp" />
+    <ClCompile Include="src\Core\Project\ProjectConf.cpp" />
+    <ClCompile Include="src\Core\Project\ProjectSetting.cpp" />
+    <ClCompile Include="src\Core\Project\ProjectConfig.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\Environment.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\ProcessClose.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\RenderSystem.cpp" />
+    <ClCompile Include="src\Core\Scene\Entity.cpp" />
+    <ClCompile Include="src\Core\Scene\Instantiate.cpp" />
+    <ClCompile Include="src\Core\Scene\Component.cpp" />
+    <ClCompile Include="src\Core\Scene\Program.cpp" />
+    <ClCompile Include="src\Core\Scene\System.cpp" />
+    <ClCompile Include="src\glad.c" />
+    <ClCompile Include="src\Core\Render\Renderer.cpp" />
+    <ClCompile Include="src\Core\Render\Window.cpp" />
+    <ClCompile Include="src\spch.cpp" />
+    <ClCompile Include="src\Core\Timer.cpp" />
+    <ClCompile Include="src\Core\Event\Input.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\PhysicsSystem.cpp" />
+    <ClCompile Include="src\Core\Physics\Physics.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\sixcore.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\SixEngine.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\spch.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Application.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\AppContext.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\Shader.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Event\Event.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Event\EventQueue.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Assets\FileSystem.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Assets\Json.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Project\Project.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Project\ProjectConf.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Project\ProjectSetting.h">
-    <ClInclude Include="src\Core\Project\ProjectConfig.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\Renderer.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\Window.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Timer.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\Mesh.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\Entity.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\Component.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\Components\RenderComponent.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\Components\MeshRes.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\EntryPoint.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\PlatformDetection.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\RenderAPI.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\GL\GLRenderAPI.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\GL\GLContext.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\GraphicsContext.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\KeyCodes.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\MouseButtons.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\graphicObj\Texture.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\graphicObj\Viewport.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\GL\graphicObj\GLTexture.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\GL\graphicObj\GLViewport.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\System.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\Transform.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\RenderSystem.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\RenderRes.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Render\graphicObj\Material.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\Camera.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\Program.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\ProcessClose.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\Light.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Scene\ECS\Environment.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Core\Assets\AssetsManager.h">
-      <Filter>头文件</Filter>
-    </ClInclude>
+    <ClInclude Include="src\Core\Assets\AssetsManager.h" />
+    <ClInclude Include="src\Core\Defines\KeyCodes.h" />
+    <ClInclude Include="src\Core\Defines\MouseButtons.h" />
+    <ClInclude Include="src\Core\PlatformDetection.h" />
+    <ClInclude Include="src\Core\Platform\GL\GLContext.h" />
+    <ClInclude Include="src\Core\Platform\GL\GLRenderAPI.h" />
+    <ClInclude Include="src\Core\Platform\GL\GLMesh.h" />
+    <ClInclude Include="src\Core\Platform\GL\GLShader.h" />
+    <ClInclude Include="src\Core\Platform\GL\graphicObj\GLTexture.h" />
+    <ClInclude Include="src\Core\Platform\GL\graphicObj\GLViewport.h" />
+    <ClInclude Include="src\Core\Render\graphicObj\Material.h" />
+    <ClInclude Include="src\Core\Render\graphicObj\Texture.h" />
+    <ClInclude Include="src\Core\Render\graphicObj\TextureCache.h" />
+    <ClInclude Include="src\Core\Render\graphicObj\Viewport.h" />
+    <ClInclude Include="src\Core\Render\Mesh.h" />
+    <ClInclude Include="src\Core\Render\MeshLoader.h" />
+    <ClInclude Include="src\Core\Render\RenderAPI.h" />
+    <ClInclude Include="src\Core\Render\GraphicsContext.h" />
+    <ClInclude Include="src\Core\Render\Shader.h" />
+    <ClInclude Include="src\Core\Application.h" />
+    <ClInclude Include="src\Core\AppContext.h" />
+    <ClInclude Include="src\Core\Event\Event.h" />
+    <ClInclude Include="src\Core\Event\EventQueue.h" />
+    <ClInclude Include="src\Core\Assets\FileSystem.h" />
+    <ClInclude Include="src\Core\Assets\Json.h" />
+    <ClInclude Include="src\Core\Assets\Model.h" />
+    <ClInclude Include="src\Core\Project\Project.h" />
+    <ClInclude Include="src\Core\Project\ProjectConf.h" />
+    <ClInclude Include="src\Core\Project\ProjectSetting.h" />
+    <ClInclude Include="src\Core\Project\ProjectConfig.h" />
+    <ClInclude Include="src\Core\Render\Renderer.h" />
+    <ClInclude Include="src\Core\Render\Window.h" />
+    <ClInclude Include="src\Core\Scene\Component.h" />
+    <ClInclude Include="src\Core\Scene\Components\MeshRes.h" />
+    <ClInclude Include="src\Core\Scene\Components\RenderComponent.h" />
+    <ClInclude Include="src\Core\Scene\ECS\Camera.h" />
+    <ClInclude Include="src\Core\Scene\ECS\Environment.h" />
+    <ClInclude Include="src\Core\Scene\ECS\Light.h" />
+    <ClInclude Include="src\Core\Scene\ECS\ProcessClose.h" />
+    <ClInclude Include="src\Core\Scene\ECS\RenderRes.h" />
+    <ClInclude Include="src\Core\Scene\ECS\RenderSystem.h" />
+    <ClInclude Include="src\Core\Scene\Program.h" />
+    <ClInclude Include="src\Core\Scene\System.h" />
+    <ClInclude Include="src\Core\Scene\ECS\Transform.h" />
+    <ClInclude Include="src\Core\Scene\Entity.h" />
+    <ClInclude Include="src\Core\Scene\Instantiate.h" />
+    <ClInclude Include="src\spch.h" />
+    <ClInclude Include="src\sixcore.h" />
+    <ClInclude Include="src\SixEngine.h" />
+    <ClInclude Include="src\Core\Timer.h" />
+    <ClInclude Include="src\Core\EntryPoint.h" />
+    <ClInclude Include="src\Core\Event\Input.h" />
+    <ClInclude Include="src\Core\Defines\AllDefines.h" />
+    <ClInclude Include="src\Core\Physics\PhysicsAPI.h" />
+    <ClInclude Include="src\Core\Platform\Bullet\BulletPhysicsAPI.h" />
+    <ClInclude Include="src\Core\Scene\ECS\PhysicsSystem.h" />
+    <ClInclude Include="src\Core\Physics\Physics.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\spch.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\glad.c">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Application.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\AppContext.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\Shader.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Event\EventQueue.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Assets\FileSystem.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Assets\Json.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Project\Project.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Project\ProjectConf.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Project\ProjectSetting.cpp">
-    <ClCompile Include="src\Core\Project\ProjectConfig.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\Renderer.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\Window.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Timer.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\Mesh.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\Entity.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\GL\GLRenderAPI.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\RenderAPI.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\GraphicsContext.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\GL\GLContext.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\graphicObj\Texture.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\graphicObj\Viewport.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\GL\graphicObj\GLTexture.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\GL\graphicObj\GLViewport.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\ECS\RenderSystem.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\Component.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\Program.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\System.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Render\graphicObj\Material.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\ECS\ProcessClose.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Core\Scene\ECS\Environment.cpp">
-      <Filter>源文件</Filter>
-    </ClCompile>
+    <Image Include="assets\DefaultAO.png" />
+    <Image Include="assets\DefaultHeight.png" />
+    <Image Include="assets\DefaultMask.png" />
+    <Image Include="assets\DefaultMetallic.png" />
+    <Image Include="assets\DefaultNormal.png" />
+    <Image Include="assets\DefaultRoughness.png" />
+    <Image Include="assets\DefaultTexture.png" />
   </ItemGroup>
   <ItemGroup>
     <None Include="assets\DefaultShader.vert" />
     <None Include="assets\DefaultShader.frag" />
-  </ItemGroup>
-  <ItemGroup>
-    <Image Include="assets\DefaultTexture.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultAO.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultHeight.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultMask.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultMetallic.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultNormal.png">
-      <Filter>资源文件</Filter>
-    </Image>
-    <Image Include="assets\DefaultRoughness.png">
-      <Filter>资源文件</Filter>
-    </Image>
+    <None Include="src\Core\Physics\PhysicsAPI.cpp" />
+    <None Include="src\Core\Platform\Bullet\BulletPhysicsAPI.cpp" />
   </ItemGroup>
 </Project>

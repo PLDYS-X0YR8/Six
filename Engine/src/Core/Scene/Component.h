@@ -32,7 +32,7 @@ namespace Six {
 		}
 		template <typename T>
 		bool is() const { return GetTypeId() == T::GetStaticTypeId(); }
-		virtual std::string toStr() = 0;
+		virtual std::string GetName() = 0;
 		virtual SEntity* GetOwner() const { return m_owner; }
 		virtual SEntity* GetOwner() { return m_owner; }
 	protected:
@@ -52,4 +52,5 @@ namespace Six {
 		static size_t GetStaticTypeId() { \
 			return StaticTypeId<cc>(); \
 		} \
-		virtual size_t GetTypeId() const override { return GetStaticTypeId(); }
+		virtual size_t GetTypeId() const override { return GetStaticTypeId(); }\
+		virtual std::string GetName() override { return #cc; }

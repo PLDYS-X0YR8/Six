@@ -87,7 +87,7 @@ namespace SixEditor {
                 // 绘制 Save 按钮
                 ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.2f, 0.5f, 0.8f, 1.0f)); // 蓝色
                 if (ImGui::Button("Save", ImVec2(buttonWidth, buttonHeight))) {
-                    if (Six::SaveProjectConfig()) {
+                    if (Six::SSaveProjectConfig()) {
                         SELogWin::Get().SE_LOG(SELogLevel::Info, "Saved!", "save");
                     }
                 }

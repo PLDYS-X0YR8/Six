@@ -1,0 +1,12 @@
+{
+    "asset-name": "table",
+    "asset-type": "Model",
+    "items": {
+        "mesh": "#Mesh/table.glb",
+        "material": "//mat1.sixasset.json",
+        "generateMaterial": true,
+        "merge": false,
+        "scaleFactor": 0.1,
+        "pivot": [ 0.0, 0.0, 0.0 ]
+    }
+}
