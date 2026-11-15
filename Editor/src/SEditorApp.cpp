@@ -59,8 +59,15 @@ namespace SixEditor {
         }
         {
             auto transform = teapot->CreateComponent<Six::STransform>();
-            transform->position = glm::vec3(0.0f, 0.0f, 0.0f);
+            transform->position = glm::vec3(0.0f, 10.f, 0.0f);
             teapot->CreateComponent<Six::SRenderRes>(teapot_M, mat);
+            auto teapotBody = teapot->CreateComponent<Six::SRigidBody>(glm::vec3(0.643f, 0.315f, 0.400f), 1.0f, false);
+            // ★ 光滑桌面(friction = 0):
+            //   YSpin 现在是靠"期望角速度"驱动自转的, 而 Bullet 的接触摩擦
+            //   会在求解器阶段把角速度一步刹掉(Bullet 里没有 hook 能绕开,
+            //   internalTickCallback 在 integrateTransforms 之后才调用)。
+            //   摩擦为 0 时自转才能全程维持(探针实测 2.000005 rad / 10 秒)。
+            teapotBody->friction = 0.f;
             teapot->CreateProgram<YSpin>();
         }
         {
@@ -76,7 +83,19 @@ namespace SixEditor {
             // ★ 桌子: 只挪根 entity 的位置, 层级内部的变换是模型自己的
             if (table) {
                 auto transform = table->GetComponent<Six::STransform>();
-                if (transform) transform->position = glm::vec3(0.0f, -0.2f, 0.0f);
+                if (transform) transform->position = glm::vec3(0.0f, -0.5f, 0.0f);
+				// ★ 碰撞盒高度必须跟【渲染出来的桌面顶面】对齐, 不能用整张桌子的包围盒:
+				//   渲染(Model, merge=false, scaleFactor 0.5, transform y=-0.5),
+				//   引擎实测 world matrix:
+				//     根 'Table'  WM = diag(0.5, 0.5, 0.5)              <- scaleFactor
+				//     子 '柱体'  WM = diag(-0.5,-0.5,0.5) + 绕Z 180°   <- node 旋转
+				//   => 绿板(桌面) 世界 y ∈ [-0.55215, -0.39718]   ← 桌面顶面 = -0.39718
+				//      桌腿      世界 y ∈ [-1.35190, -0.55190]
+				//   盒心 = transform 位置(-0.5), 要让盒顶 = -0.39718
+				//   => 盒高 = 2 * (-0.39718 + 0.5) = 0.20564
+				//   ★ 之前用 0.655(整桌包围盒高) -> 盒顶在 -0.1725, 比渲染桌面高 0.2247
+				//     -> 茶壶停在物理盒顶, 视觉上就悬空 0.2247 米。
+				table->CreateComponent<Six::SRigidBody>(glm::vec3(1.0f, 0.20564f, 1.0f), 1.0f, true);
             }
         }
         GetActiveScene()->CreateSystem<Six::SRenderSystem>();
@@ -86,8 +105,6 @@ namespace SixEditor {
         env->SetIntensity(3);
         m_panels["Game View"] = new SEGameView();
         static_cast<SEGameView*>(m_panels["Game View"])->SetViewport(Six::SViewport::Create(1280, 720));
-        // ★ Game View 显示模式: false = 引擎内嵌面板, true = 独立 OS 窗口
-        //   配置项在 "window" 配置集里(editorconf.sixasset.json)
         const bool gameViewWindowed = Six::SGetConfigBoolIn("window", "windowed", false);
         static_cast<SEGameView*>(m_panels["Game View"])->SetWindowed(gameViewWindowed);
         if (gameViewWindowed) {
@@ -108,19 +125,26 @@ namespace SixEditor {
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
         io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
         {
-            ImFontConfig cfg;                 // msyh.ttc 是字体集合, FontNo=0 -> 微软雅黑
+            ImFontConfig cfg; 
             ImFont* cjk = io.Fonts->AddFontFromFileTTF(
                 "C:/Windows/Fonts/msyh.ttc", 16.0f, &cfg,
                 io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
             if (cjk) io.FontDefault = cjk;
-            else std::cerr << "[Editor] 中文字体加载失败(微软雅黑), 中文会显示成 '?'" << std::endl;
+            else std::cerr << "[Editor] Failed to load Chinese font" << std::endl;
         }
         ImGui::StyleColorsDark();
         ImGui_ImplGlfw_InitForOpenGL(GetWindow()->GetNativeWindow(), true);
         ImGui_ImplOpenGL3_Init("#version 330");
         // 注: viewport system 在 ImGui_ImplGlfw_Init 内部自动初始化
         m_imguiReady = true;
-        m_panels["Logger"] = &SELogWin::Get();
+        // ★ 日志面板 = 宿主(main.cpp 的 Six::CreateLogger)创建的 logger 实例,
+        //   同一个对象既是 ImGui 面板, 又注册成 Engine 的全局 logger ——
+        //   不注册的话 SGetLogger() 是 null, 任何 SIXLOG 调用都会空指针崩
+        {
+            auto* logger = static_cast<SixEditor::SELogWin*>(Six::CreateLogger());
+            m_panels["Logger"] = logger;
+            Six::SAppContext::SetLogger(logger);
+        }
         m_panels["Inspector"] = new SEInspector();
         m_panels["Hierarchy"] = new SEHierarchy();
         m_panels["Project Setting"] = new SEProjSetting();
@@ -148,7 +172,6 @@ namespace SixEditor {
                 if (fw > 0 && fh > 0) gv->GetViewport()->ResizeViewport(fw, fh);
             }
         }
-
         //render
         Six::SApplication::OnUpdate();
         if (!m_imguiReady) return;
@@ -189,16 +212,6 @@ namespace SixEditor {
         auto* gv = static_cast<SEGameView*>(m_panels["Game View"]);
         if (!gv) return;
         Six::SInput& input = Six::SInput::Get();
-
-        // ★★ TEMP PROBE (验证用, 完事删掉) ★★
-        {
-            static int lastActive = -1;
-            const int curActive = input.IsRuntimeActive() ? 1 : 0;
-            if (curActive != lastActive) {
-                lastActive = curActive;
-                std::cerr << "[FOCUS] runtimeActive=" << curActive << std::endl;
-            }
-        }
 
         // ★ L 键兜底: 内嵌模式下焦点关着时, 引擎那边收不到 L
         //   (事件被环境过滤掉了), 这里用 ImGui 的原始按键状态救回来。
@@ -333,7 +346,7 @@ namespace SixEditor {
 
     void SEditorApp::OnShutdown() {
         if (static_cast<SELogWin*>(m_panels["Logger"])) {
-            static_cast<SELogWin*>(m_panels["Logger"])->Send(SixEditor::SELogLevel::Info, "Editor shutting down.", "Shutdown", __FILE__, __TIME__, __LINE__);
+            static_cast<SELogWin*>(m_panels["Logger"])->Send(Six::SLogLevel::Info, "Editor shutting down.", "Shutdown", __FILE__, __TIME__, __LINE__);
             m_panels["Logger"] = nullptr;
         }
         if (m_imguiReady) {

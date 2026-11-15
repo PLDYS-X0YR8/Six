@@ -110,6 +110,7 @@
     <ClInclude Include="src\Core\Event\Input.h" />
     <ClInclude Include="src\Core\Defines\KeyCodes.h" />
     <ClInclude Include="src\Core\Defines\MouseButtons.h" />
+    <ClInclude Include="src\Core\Log.h" />
     <ClInclude Include="src\Core\Physics\Physics.h" />
     <ClInclude Include="src\Core\Physics\PhysicsAPI.h" />
     <ClInclude Include="src\Core\PlatformDetection.h" />
@@ -152,6 +153,7 @@
     <ClInclude Include="src\Core\Scene\ECS\ProcessClose.h" />
     <ClInclude Include="src\Core\Scene\ECS\RenderRes.h" />
     <ClInclude Include="src\Core\Scene\ECS\RenderSystem.h" />
+    <ClInclude Include="src\Core\Scene\ECS\RigidBody.h" />
     <ClInclude Include="src\Core\Scene\Program.h" />
     <ClInclude Include="src\Core\Scene\System.h" />
     <ClInclude Include="src\Core\Scene\ECS\Transform.h" />

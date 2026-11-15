@@ -4,6 +4,7 @@
 namespace Six {
 	class SApplication;
 	class STimer;
+	class SLogger;
 	// ★ 前向声明即可: 这里 include Project.h 会把 953KB 的 json.hpp 拖进每个 TU
 	class SProject;
 
@@ -22,6 +23,9 @@ namespace Six {
 		static STimer* Timer();
 		static void SetTimer(STimer* timer);
 
+		static SLogger* Logger();
+		static void SetLogger(SLogger* logger);
+
 		// ★ 项目配置(懒加载): 第一次访问时自动从 <exe名>.sixproj.json 建立
 		//   存储同样只在 Engine.dll 内有一份(见 AppContext.cpp 的匿名 namespace)
 		static SProject* Project();
@@ -35,4 +39,5 @@ namespace Six {
 	inline SApplication* SGetApp() { return SAppContext::App(); }
 	inline STimer* SGetTimer() { return SAppContext::Timer(); }
 	inline SProject* SGetProject() { return SAppContext::Project(); }
+	inline SLogger* SGetLogger() { return SAppContext::Logger(); }
 }

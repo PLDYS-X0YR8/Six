@@ -31,6 +31,7 @@ namespace SixEditor {
 					ImGui::TreePop(); // 极其重要！配对 line7 的 TreeNode("Scene")
 				}
 			}
+            //ImGui::TreePop();
 			ImGui::End();
 		}
 	}
@@ -95,6 +96,10 @@ namespace SixEditor {
             for (auto* child : ent->GetChildren()) {
                 DrawEntityTree(scn, child);
             }
+            // ★ TreePop 要配对【本函数自己的】TreeNodeEx(上面那行),
+            //   写在 for 循环里会变成"每个 child 弹一次"——
+            //   push 的次数比 pop 多, 树栈越来越深,
+            //   最后 ImGui::End() 撞 "Missing TreePop()" 断言(编辑器直接崩)
             ImGui::TreePop();
         }
         ImGui::PopID();

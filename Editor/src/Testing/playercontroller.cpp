@@ -18,25 +18,14 @@ void PlayerController::Update() {
 	SIX_REQUARED_COMPONENT(Six::STransform)
 	m_transform = m_owner->GetComponent<Six::STransform>();
 	if (!m_transform) return;
-
-	// ★ L 键: 重新进入游戏输入上下文(锁鼠标)。
-	//   必须放在 IsRuntimeActive 检查【之前】 —— 否则焦点没了就再也进不去。
 	if (M_INPUT.IsKeyDown(Six::SKeyCodes::SKEY_L)) {
 		M_INPUT.SetRuntimeActive(true);
 	}
-	// ★ ESC 必须【在】WantCaptureKeyboard 检查之前处理:
-	//   ImGui 捕获键盘时(比如在输入框里打字), ESC 是唯一能把鼠标解锁的出口,
-	//   放在后面会被 WantCaptureKeyboard 拦掉 -> 鼠标永久锁死。
 	if (M_INPUT.IsKeyDown(Six::SKeyCodes::SKEY_ESCAPE)) {
 		M_INPUT.SetRuntimeActive(false);
 	}
-
-	// ★ 焦点不在 Runtime -> 游戏不响应输入
-	//   (编辑器窗口的 WASD 永远不驱动游戏)
 	if (!M_INPUT.IsRuntimeActive()) return;
-	// ★ ImGui 正在吃键盘(输入框 / 快捷键面板) -> 不抢
 	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard) return;
-
 	Move();
 	Look();
 }

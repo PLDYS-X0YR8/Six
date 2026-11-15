@@ -210,8 +210,9 @@ namespace Six {
 			SEntity* e = parent->CreateChild(name.empty() ? "Model" : name);
 			auto* t = e->CreateComponent<STransform>();
 			// ★ merge=true 的几何已经烘进顶点(带 scale/pivot), 局部变换用单位阵
+			//   rotation 用显式的单位四元数, 不要用 glm::quat() —— 那是零长度四元数
 			t->position = glm::vec3(0.f);
-			t->rotation = glm::quat();
+			t->rotation = glm::quat(1.f, 0.f, 0.f, 0.f);
 			t->scale = glm::vec3(1.f);
 			const auto& sub = nodes[0].subMeshes[0];
 			if (sub.mesh) e->CreateComponent<SRenderRes>(sub.mesh, sub.material);

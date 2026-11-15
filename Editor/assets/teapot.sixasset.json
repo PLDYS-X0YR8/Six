@@ -5,6 +5,6 @@
         "mesh": "#Mesh/teapot.obj",
         "material": "//mat1.sixasset.json",
         "scaleFactor": 0.1,
-        "pivot": [ 0.0, 0.0, 0.0 ]
+        "pivot": [ -0.02411, -0.175, 0.0 ]
     }
 }

@@ -39,9 +39,9 @@ namespace SixEditor {
         void BuildDockLayout();
         void CloseAll();
         void SyncPanelVisibility();
-        // 窗口不在这里存 —— 归 SApplication 所有, 用 GetWindow() 取
         std::unordered_map<std::string, SEPanel*> m_panels;
         bool m_imguiReady = false;
+
         std::vector<float> m_vertices = {
             // ===== 前面 +Z (n = (0, 0, 1)) =====   顶点 0..5  (4 顶点 ×2 tri 复制)
             -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,    0.0f,  0.0f,  1.0f,    // 0 bot-left

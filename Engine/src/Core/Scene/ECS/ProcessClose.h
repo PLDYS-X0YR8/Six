@@ -9,7 +9,7 @@ namespace Six {
 		void Update() override;
 		void End() override;
 		std::string toStr() {
-			return "Process Close";
+			return "ProcessClose";
 		}
 	};
 }

@@ -15,7 +15,7 @@ namespace SixEditor {
 				ImGui::SameLine();
 				ImGui::SetNextItemWidth(80.f);
 				ImGui::Combo("##logType", &current_item, items, IM_ARRAYSIZE(items));
-				m_filterLevel = static_cast<SELogLevel>(current_item);
+				m_filterLevel = static_cast<Six::SLogLevel>(current_item);
 				ImGui::Checkbox("Show Filename", &show_filename);ImGui::SameLine();
 				ImGui::Checkbox("Show Time", &show_time);ImGui::SameLine();
 				ImGui::Checkbox("Show Line", &show_line);ImGui::SameLine();
@@ -83,12 +83,12 @@ namespace SixEditor {
 		m_messages.clear();
 	}
 
-	void SELogWin::Send(SELogLevel level, const std::string& content, const std::string& category, const std::string& filename, const std::string& time, int line) {
-		SELogMessage message{ level, content, category, filename, time, line };
+	void SELogWin::Send(Six::SLogLevel level, const std::string& content, const std::string& category, const std::string& filename, const std::string& time, int line) {
+		Six::SLogMessage message{ level, content, category, filename, time, line };
 		m_messages.push_back(message);
 	}
 
-	void  SELogWin::Send(SELogMessage message) {
+	void  SELogWin::Send(Six::SLogMessage message) {
 		m_messages.push_back(message);
 	}
 }

@@ -43,6 +43,8 @@
     <ClCompile Include="src\Core\Event\Input.cpp" />
     <ClCompile Include="src\Core\Scene\ECS\PhysicsSystem.cpp" />
     <ClCompile Include="src\Core\Physics\Physics.cpp" />
+    <ClCompile Include="src\Core\Physics\PhysicsAPI.cpp" />
+    <ClCompile Include="src\Core\Platform\Bullet\BulletPhysicsAPI.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\Assets\AssetsManager.h" />
@@ -102,6 +104,8 @@
     <ClInclude Include="src\Core\Platform\Bullet\BulletPhysicsAPI.h" />
     <ClInclude Include="src\Core\Scene\ECS\PhysicsSystem.h" />
     <ClInclude Include="src\Core\Physics\Physics.h" />
+    <ClInclude Include="src\Core\Log.h" />
+    <ClInclude Include="src\Core\Scene\ECS\RigidBody.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="assets\DefaultAO.png" />
@@ -115,7 +119,5 @@
   <ItemGroup>
     <None Include="assets\DefaultShader.vert" />
     <None Include="assets\DefaultShader.frag" />
-    <None Include="src\Core\Physics\PhysicsAPI.cpp" />
-    <None Include="src\Core\Platform\Bullet\BulletPhysicsAPI.cpp" />
   </ItemGroup>
 </Project>

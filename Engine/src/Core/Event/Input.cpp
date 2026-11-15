@@ -46,21 +46,6 @@ namespace Six {
 				(ev->is<SMouseMovedEvent>() || ev->is<SMouseScrolledEvent>()))
 				continue;
 
-			// ★★ TEMP PROBE (验证用, 完事删掉) ★★
-			if (ev->is<SKeyPressedEvent>()) {
-				const int pk = (int)static_cast<const SKeyPressedEvent*>(ev)->GetKeyCode();
-				if (pk == 87 || pk == 76 || pk == 27) {
-					static int lastAccept = -1;
-					if (lastAccept != (int)accept) {
-						lastAccept = (int)accept;
-						std::cerr << "[INP] accept=" << (int)accept
-							<< " key=" << pk
-							<< " srcEnv=" << (int)winEnv
-							<< " isRuntime=" << (int)isRuntime << std::endl;
-					}
-				}
-			}
-
 			// ★ 环境切换的那一帧: 鼠标 delta 会是跨坐标系的巨大跳变 -> 视角疯转
 			if (accept && isRuntime != m_lastEventWasRuntime) {
 				m_LastMousePos = m_MousePos;

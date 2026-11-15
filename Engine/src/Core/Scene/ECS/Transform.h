@@ -14,7 +14,15 @@ namespace Six {
 		glm::vec3 position;
 		glm::quat rotation;
 		glm::vec3 scale;
-		STransform() : position(0.0f), rotation(glm::quat()), scale(1.0f) {}
+		// ★ rotation 的默认值必须是【单位四元数】, 不能写 glm::quat():
+		//   GLM 0.9.9+ 的 qua() 是 =default, 而 glm::quat() 走的是【值初始化】,
+		//   结果 x/y/z/w 四个分量全 0 -> 零长度四元数。
+		//   零长度四元数是个雷:
+		//     1) 传给 Bullet 的 btQuaternion::normalize() 会踩
+		//        btQuaternion.h 的 btAssert(s != 0) -> __debugbreak -> 退出码 0x80000003
+		//     2) glm::normalize(它) 会算出 NaN
+		//   渲染上一直没露馅, 因为 glm::mat4_cast(零四元数) 恰好等于单位矩阵。
+		STransform() : position(0.0f), rotation(glm::quat(1.f, 0.f, 0.f, 0.f)), scale(1.0f) {}
 		void Translate(const glm::vec3& delta) {
 			position += delta;
 		}

@@ -6,7 +6,7 @@
         "material": "//mat1.sixasset.json",
         "generateMaterial": true,
         "merge": false,
-        "scaleFactor": 0.1,
+        "scaleFactor": 0.5,
         "pivot": [ 0.0, 0.0, 0.0 ]
     }
 }
