@@ -3,10 +3,12 @@
 #include "Core/Scene/Component.h"
 #include "Core/Scene/System.h"
 #include "Core/Scene/Program.h"
+#include "Core/Scene/TypeRegistry.h"
+#include "Core/Scene/SceneTree.h"
 #include "Core/Timer.h"
 #include "Core/Log.h"
 #include "Core/Event/Event.h"
-#include "Core/Event/EventQueue.h"
+#include "Core/Event/EventBus.h"
 #include "Core/Event/Input.h"
 #include "Core/Application.h"
 #include "Core/AppContext.h"
@@ -25,14 +27,16 @@
 #include "Core/Assets/AssetsManager.h"
 #include "Core/Assets/Model.h"
 #include "Core/Scene/Instantiate.h"
-#include "Core/Scene/ECS/Transform.h"
-#include "Core/Scene/ECS/RenderRes.h"
-#include "Core/Scene/ECS/RenderSystem.h"
-#include "Core/Scene/ECS/PhysicsSystem.h"
-#include "Core/Scene/ECS/Camera.h"
-#include "Core/Scene/ECS/ProcessClose.h"
-#include "Core/Scene/ECS/Environment.h"
-#include "Core/Scene/ECS/RigidBody.h"
+#include "Core/Scene/ECS/component/Transform.h"
+#include "Core/Scene/ECS/component/RenderRes.h"
+#include "Core/Scene/ECS/system/RenderSystem.h"
+#include "Core/Scene/ECS/system/PhysicsSystem.h"
+#include "Core/Scene/ECS/component/Camera.h"
+#include "Core/Scene/ECS/system/ProcessClose.h"
+#include "Core/Scene/ECS/system/Environment.h"
+#include "Core/Scene/ECS/component/RigidBody.h"
+#include "Core/Scene/ECS/component/Collider.h"
+#include "Core/Scene/ECS/Eng_Registry.h"
 #include "Core/Project/Project.h"
 #include "Core/Project/ProjectConfig.h"
 #include "Core/Defines/AllDefines.h"
@@ -41,7 +45,6 @@
 	#define M_INPUT  Six::SInput::Get()
 	#define M_RENDER  Six::SRenderer::Get()
 	#define M_PHYSICS  Six::SPhysics::Get()
-	#define M_EVQ  (*Six::SEventQueue::Get())
 	#define M_APP    (*Six::SGetApp())
 	#define M_PROJ    (*Six::SAppContext::Project())
 	#define M_ACTIVE    (Six::SGetApp()->GetActiveScene())

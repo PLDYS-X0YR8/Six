@@ -1,11 +1,11 @@
 #pragma once
 #include "sixcore.h"
-#include "../System.h"
+#include "../../System.h"
 #include "Core/Render/Renderer.h"
-#include "RenderRes.h"
-#include "Transform.h"
-#include "Camera.h"
-#include "Light.h"
+#include "../component/RenderRes.h"
+#include "../component/Transform.h"
+#include "../component/Camera.h"
+#include "../component/Light.h"
 
 namespace Six {
 	class SIXAPI SRenderSystem : public SSystem {
@@ -24,7 +24,10 @@ namespace Six {
 		SViewport* GetViewport() const { return m_viewport; }
 		void SetViewport(SViewport* vp) { m_viewport = vp; }
 	private:
-		SCamera* findMainCam();
+		void findMainCam();
 		SViewport* m_viewport = nullptr;
+		SCamera* m_mainCam = nullptr;
 	};
+	// ★ System 是场景级唯一的 -> 不生成"新建实例"工厂
+	REGISTER_CLASS(SRenderSystem)
 }

@@ -1,5 +1,6 @@
 #include "spch.h"
-#include "Core/Scene/ECS/RenderSystem.h"
+#include "RenderSystem.h"
+#include "Core/Log.h"
 
 namespace Six {
 	bool SRenderSystem::Init() {
@@ -17,15 +18,15 @@ namespace Six {
 			SRenderer::Get().Submit(command);
 		}
 		SCamInfo cinfo;
-		const auto& cam = findMainCam();
-		if (cam)
+		findMainCam();
+		if (m_mainCam)
 		{
-			cinfo.projection = cam->GetProjectMat();
-			cinfo.view = cam->GetViewMat();
-			cinfo.pos = cam->GetOwner()->GetComponent<STransform>()->position;
-			cinfo.fov = cam->foSize;
-			cinfo.nearPlane = cam->nearPlane;
-			cinfo.farPlane = cam->farPlane;
+			cinfo.projection = m_mainCam->GetProjectMat();
+			cinfo.view = m_mainCam->GetViewMat();
+			cinfo.pos = m_mainCam->GetOwner()->GetComponent<STransform>()->position;
+			cinfo.fov = m_mainCam->foSize;
+			cinfo.nearPlane = m_mainCam->nearPlane;
+			cinfo.farPlane = m_mainCam->farPlane;
 		}
 		SLightInfo linfo;
 		for (const auto& ent:lightEntities)
@@ -44,14 +45,15 @@ namespace Six {
 		SRenderer::Get().Shutdown();
 	}
 
-	SCamera* SRenderSystem::findMainCam() {
+	void SRenderSystem::findMainCam() {
 		auto camEntities = m_owner->FilterRecursive([](const SEntity& e) {return e.HasComponent<SCamera>();});
 		for (const auto& entity : camEntities) {
 			const auto& cam = entity->GetComponent<SCamera>();
 			if (cam && cam->is_main) {
-				return cam;
+				m_mainCam = cam;
+				return;
 			}
 		}
-		return nullptr;
+		SIXLOG(SLogLevel::Warning,"No main camera found!","Render System");
 	}
 }

@@ -4,7 +4,7 @@
 #include <glad/glad.h>
 #include <glfw3.h>
 #include "../Event/Event.h"
-#include "../Event/EventQueue.h"
+#include "../Event/EventBus.h"
 
 namespace Six {
 	namespace {
@@ -76,59 +76,66 @@ namespace Six {
 		m_context = SGraphicsContext::Create(m_window);
 		if(!m_context->Init()) return false;
 		glViewport(0, 0, m_data.width, m_data.height);
+		// ★ 事件现在是【栈对象】+ 立刻派发:
+		//   没有堆分配 -> 不泄漏; 派发完即销毁 -> 接收者不能保存指针。
 		glfwSetWindowCloseCallback(m_window, [](GLFWwindow* window) {
-			SWinClosedEvent* event = new SWinClosedEvent();
-			event->SetSourceWindow(window);
-			SEventQueue::Get().Push(event);
+			SWinClosedEvent event;
+			event.SetSourceWindow(window);
+			SEventBus::Get().Dispatch(event);
 			});
 		glfwSetWindowSizeCallback(m_window, [](GLFWwindow* window, int width, int height) {
-			SWinResizedEvent* event = new SWinResizedEvent(width, height);
-			event->SetSourceWindow(window);
-			SEventQueue::Get().Push(event);
+			SWinResizedEvent event(width, height);
+			event.SetSourceWindow(window);
+			SEventBus::Get().Dispatch(event);
 			});
 		glfwSetKeyCallback(m_window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
-				SKeyPressedEvent* event = new SKeyPressedEvent(static_cast<SKeyCodes>(key), action == GLFW_REPEAT ? 1 : 0);
-				event->SetSourceWindow(window);
-				SEventQueue::Get().Push(event);
+				SKeyPressedEvent event(static_cast<SKeyCodes>(key), action == GLFW_REPEAT ? 1 : 0);
+				event.SetSourceWindow(window);
+				SEventBus::Get().Dispatch(event);
 			}
 			else {
-				SKeyReleasedEvent* event = new SKeyReleasedEvent(static_cast<SKeyCodes>(key));
-				event->SetSourceWindow(window);
-				SEventQueue::Get().Push(event);
+				SKeyReleasedEvent event(static_cast<SKeyCodes>(key));
+				event.SetSourceWindow(window);
+				SEventBus::Get().Dispatch(event);
 			}
 			});
 		glfwSetCharCallback(m_window, [](GLFWwindow* window, uint32_t codepoint) {
-			SKeyTypedEvent* event = new SKeyTypedEvent(codepoint);
-			event->SetSourceWindow(window);
-			SEventQueue::Get().Push(event);
+			SKeyTypedEvent event(codepoint);
+			event.SetSourceWindow(window);
+			SEventBus::Get().Dispatch(event);
 			});
 		glfwSetMouseButtonCallback(m_window, [](GLFWwindow* window, int button, int action, int mod) {
 			if (action == GLFW_PRESS || action == GLFW_REPEAT) {
-				SMouseButtonPressedEvent* event = new SMouseButtonPressedEvent(static_cast<SMouseButton>(button), action == GLFW_REPEAT ? 1 : 0);
-				event->SetSourceWindow(window);
-				SEventQueue::Get().Push(event);
+				SMouseButtonPressedEvent event(static_cast<SMouseButton>(button), action == GLFW_REPEAT ? 1 : 0);
+				event.SetSourceWindow(window);
+				SEventBus::Get().Dispatch(event);
 			}
 			else {
-				SMouseButtonReleasedEvent* event = new SMouseButtonReleasedEvent(static_cast<SMouseButton>(button));
-				event->SetSourceWindow(window);
-				SEventQueue::Get().Push(event);
+				SMouseButtonReleasedEvent event(static_cast<SMouseButton>(button));
+				event.SetSourceWindow(window);
+				SEventBus::Get().Dispatch(event);
 			}
 			});
 		glfwSetCursorPosCallback(m_window, [](GLFWwindow* window, double xpos, double ypos) {
-			SMouseMovedEvent* event = new SMouseMovedEvent(xpos, ypos);
-			event->SetSourceWindow(window);
-			SEventQueue::Get().Push(event);
+			// ★ 显式截断: SMouseMovedEvent 收 int, 以前是隐式 double->int(C4244)
+			SMouseMovedEvent event(static_cast<int>(xpos), static_cast<int>(ypos));
+			event.SetSourceWindow(window);
+			SEventBus::Get().Dispatch(event);
 			});
 		glfwSetScrollCallback(m_window, [](GLFWwindow* window, double xoffset, double yoffset) {
-			SMouseScrolledEvent* event = new SMouseScrolledEvent(xoffset, yoffset);
-			event->SetSourceWindow(window);
-			SEventQueue::Get().Push(event);
+			SMouseScrolledEvent event(xoffset, yoffset);
+			event.SetSourceWindow(window);
+			SEventBus::Get().Dispatch(event);
 			});
 		return true;
 	}
 	void SWindow::OnUpdate(){
+		// ★ 只 swap —— poll 挪到 PollEvents(), 由主循环最前面调。
 		m_context->SwapBuffers();
+	}
+	void SWindow::PollEvents(){
+		// ★ glfwPollEvents() 是全局的, 一次调用处理所有窗口的事件。
 		glfwPollEvents();
 	}
 	void SWindow::MakeCurrent(){

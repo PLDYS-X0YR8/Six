@@ -1,7 +1,5 @@
 #include "SEditorApp.h"
-#include "Testing/YSpin.h"
-#include "Testing/playercontroller.h"
-#include "Testing/FPSShow.h"
+#include "Testing/Edt_Registry.h"
 #include "Layout.h"
 #include <imgui_internal.h>
 #include <iostream>
@@ -12,97 +10,23 @@ namespace SixEditor {
 
     bool SEditorApp::OnInit() {
 		bool ok = true;
+        Six::Registry();
+		Registry();
         Six::SGetTimer()->SetFPS(0);
         Six::SAppContext::LoadProject("E:/Six/SixEngine/Editor/Editor.sixproj.json");
         const std::string entry = Six::SGetProject()->GetEntryPoint();
         // 窗口由 SApplication 创建并拥有(尺寸/标题走项目配置), Renderer 只借用
         if (!CreateMainWindow()) return false;
-        // 场景名直接用 proj 的 "Entry Point"(和 Sandbox 同一个模式)
-        AddSceneToRoot(Six::SEntity::Create(entry,Six::SEntityType::Scene));
-        SetActiveScene(entry);
-        auto layout = Six::SVertexLayout();
-        layout.elements.push_back({ 0, 3, 0x1406, 0 });                     // pos @ offset 0
-        layout.elements.push_back({ 1, 2, 0x1406, 3 * sizeof(float) });       // uv @ offset 12
-        layout.elements.push_back({ 2, 3, 0x1406, 5 * sizeof(float) });       // normal @ offset 20
-        layout.stride = 8 * sizeof(float);
-        // shared_ptr: resource ownership moves to SRenderRes, material/mesh may be shared by several entities
-        auto shader = std::shared_ptr<Six::SShader>(Six::SShader::Create((Six::SGetEngineDllDir() / "builtins" / "Shader" / "DefaultShader.vert").string(), (Six::SGetEngineDllDir() / "builtins" / "Shader" / "DefaultShader.frag").string()));
-        auto teapot_h = Six::SAssetsManager::GetInstance().LoadAsset("//teapot.sixasset.json");
-        auto teapot_M = Six::SAssetsManager::GetInstance().GetAssetAs<Six::SMesh>(teapot_h.uuid);
-        if (!teapot_M)
-        {
-            // ★ 只打日志, 不 ok &= false:
-            //   OnInit() 返回 false 的话主循环一次都不跑, 整个 Editor 静默什么都不渲染,
-            //   但退出码还是 0 —— 这种失败最难查。
-            std::cout << "failed to load teapot" << "\n";
+        auto h = Six::SAssetsManager::GetInstance().LoadAsset(Six::SPath("//scene1.sixassets.json"));
+        auto sceneTree = h.Get<Six::SSceneTree>();
+        if (!sceneTree) { std::cerr << "[Editor] 场景树加载失败: //scene1.sixassets.json" << std::endl;return false; }
+        Six::SEntity* scene = sceneTree->BuildScene(entry);
+        if (!scene) {
+            std::cerr << "[Editor] 场景树建实体树失败" << std::endl;
+            return false;
         }
-        // ★ 桌子是 Model 资产 -> 实例化成 entity 层级(merge=false)
-        //   Hierarchy: Table -> 柱体 -> 柱体_0(绿色桌面) / 柱体.001 -> 柱体.001_0(灰白桌腿)
-        //   通用入口: 资产类型自己决定怎么实例化(SModel 覆盖了 SAsset::Instantiate)
-        auto table_h = Six::SAssetsManager::GetInstance().LoadAsset("//table.sixasset.json");
-        auto table = Six::Instantiate(GetActiveScene(), table_h, "Table");
-        if (!table)
-        {
-            std::cout << "failed to load table" << "\n";
-        }
-        auto mat = Six::SMaterial::MakeDefault(shader);
-        auto teapot = GetActiveScene()->CreateChild("Teapot");
-        auto camera = GetActiveScene()->CreateChild("Main Camera");
-        auto light = GetActiveScene()->CreateChild("Sun");
-        {
-            auto dirLight = light->CreateComponent<Six::SDirLight>();
-            dirLight->dir = glm::normalize(glm::vec3(0.5f, 0.8f, 0.5f));
-            dirLight->color = glm::vec3(1.f, 1.f, 1.f);
-            dirLight->intensity = 3.f;
-            auto transform = light->CreateComponent<Six::STransform>();
-            transform->position = { 1.f,1.f,1.f };
-        }
-        {
-            auto transform = teapot->CreateComponent<Six::STransform>();
-            transform->position = glm::vec3(0.0f, 10.f, 0.0f);
-            teapot->CreateComponent<Six::SRenderRes>(teapot_M, mat);
-            auto teapotBody = teapot->CreateComponent<Six::SRigidBody>(glm::vec3(0.643f, 0.315f, 0.400f), 1.0f, false);
-            // ★ 光滑桌面(friction = 0):
-            //   YSpin 现在是靠"期望角速度"驱动自转的, 而 Bullet 的接触摩擦
-            //   会在求解器阶段把角速度一步刹掉(Bullet 里没有 hook 能绕开,
-            //   internalTickCallback 在 integrateTransforms 之后才调用)。
-            //   摩擦为 0 时自转才能全程维持(探针实测 2.000005 rad / 10 秒)。
-            teapotBody->friction = 0.f;
-            teapot->CreateProgram<YSpin>();
-        }
-        {
-            auto transform = camera->CreateComponent<Six::STransform>();
-            // 相机现在朝局部 -Z 看(OpenGL 约定), 所以要站在 +Z 侧才能看到原点的方块
-            transform->position = glm::vec3(0.0f, 0.0f, 3.0f);
-            transform->rotation = glm::radians(glm::vec3(0.f, 0.f, -1.f));
-            auto camcom = camera->CreateComponent<Six::SCamera>();
-            camcom->is_main = true;
-            camera->CreateProgram<PlayerController>();
-        }
-        {
-            // ★ 桌子: 只挪根 entity 的位置, 层级内部的变换是模型自己的
-            if (table) {
-                auto transform = table->GetComponent<Six::STransform>();
-                if (transform) transform->position = glm::vec3(0.0f, -0.5f, 0.0f);
-				// ★ 碰撞盒高度必须跟【渲染出来的桌面顶面】对齐, 不能用整张桌子的包围盒:
-				//   渲染(Model, merge=false, scaleFactor 0.5, transform y=-0.5),
-				//   引擎实测 world matrix:
-				//     根 'Table'  WM = diag(0.5, 0.5, 0.5)              <- scaleFactor
-				//     子 '柱体'  WM = diag(-0.5,-0.5,0.5) + 绕Z 180°   <- node 旋转
-				//   => 绿板(桌面) 世界 y ∈ [-0.55215, -0.39718]   ← 桌面顶面 = -0.39718
-				//      桌腿      世界 y ∈ [-1.35190, -0.55190]
-				//   盒心 = transform 位置(-0.5), 要让盒顶 = -0.39718
-				//   => 盒高 = 2 * (-0.39718 + 0.5) = 0.20564
-				//   ★ 之前用 0.655(整桌包围盒高) -> 盒顶在 -0.1725, 比渲染桌面高 0.2247
-				//     -> 茶壶停在物理盒顶, 视觉上就悬空 0.2247 米。
-				table->CreateComponent<Six::SRigidBody>(glm::vec3(1.0f, 0.20564f, 1.0f), 1.0f, true);
-            }
-        }
-        GetActiveScene()->CreateSystem<Six::SRenderSystem>();
-        GetActiveScene()->CreateSystem<Six::SPhysicsSystem>();
-        GetActiveScene()->CreateSystem<FPSPrint>();
-        auto env = GetActiveScene()->CreateSystem<Six::SEnvironment>();
-        env->SetIntensity(3);
+        AddSceneToRoot(scene);
+        SetActiveScene(scene->GetName());
         m_panels["Game View"] = new SEGameView();
         static_cast<SEGameView*>(m_panels["Game View"])->SetViewport(Six::SViewport::Create(1280, 720));
         const bool gameViewWindowed = Six::SGetConfigBoolIn("window", "windowed", false);
@@ -116,7 +40,10 @@ namespace SixEditor {
                 static_cast<SEGameView*>(m_panels["Game View"])->SetWindowed(false);
             }
         }
-        GetActiveScene()->GetSystem<Six::SRenderSystem>()->SetViewport(static_cast<SEGameView*>(m_panels["Game View"])->GetViewport());
+        if (auto* renderSys = GetActiveScene()->GetSystem<Six::SRenderSystem>())
+            renderSys->SetViewport(static_cast<SEGameView*>(m_panels["Game View"])->GetViewport());
+        else
+            std::cerr << "[Editor] 场景里没有 SRenderSystem" << std::endl;
         Six::SApplication::OnInit();
 
         IMGUI_CHECKVERSION();
@@ -294,7 +221,16 @@ namespace SixEditor {
                 }
                 ImGui::EndMenu();
             }
-
+            if (ImGui::BeginMenu("Testing")) {
+                if (ImGui::MenuItem("Try Log", nullptr, nullptr, true)) {
+                    SIXLOG(Six::SLogLevel::Info, "Testing Log", "Testing");
+                    SIXLOG(Six::SLogLevel::Debug, "Testing Log", "Testing");
+                    SIXLOG(Six::SLogLevel::Warning, "Testing Log", "Testing");
+                    SIXLOG(Six::SLogLevel::Error, "Testing Log", "Testing");
+                    SIXLOG(Six::SLogLevel::Fatal, "Testing Log", "Testing");
+                }
+                ImGui::EndMenu();
+            }
             ImGui::EndMenuBar();
         }
 

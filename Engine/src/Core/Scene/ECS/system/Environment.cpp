@@ -1,7 +1,7 @@
 #include "spch.h"
 #include "Environment.h"
-#include "../Entity.h"
-#include "RenderRes.h"
+#include "../../Entity.h"
+#include "../component/RenderRes.h"
 
 namespace Six {
 	bool SEnvironment::Init() {

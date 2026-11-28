@@ -32,6 +32,7 @@ namespace Six {
 		//   成功返回 this, 失败返回 nullptr。
 		//   ★ 实现在 Mesh.cpp(不是 GL 层) —— assimp 头文件不进 GL 类。
 		SAsset* Load(SPath& path) override;
+		SEntity* Instantiate(SEntity* parent, const std::string& name) override;
 		// ★ 网格资产可以自带材质引用(见 teapot.sixasset.json 的 "material" 字段)
 		std::shared_ptr<SMaterial> material;
 		virtual void Destroy() = 0;

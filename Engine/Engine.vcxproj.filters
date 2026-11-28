@@ -18,7 +18,6 @@
     <ClCompile Include="src\Core\Render\Shader.cpp" />
     <ClCompile Include="src\Core\Application.cpp" />
     <ClCompile Include="src\Core\AppContext.cpp" />
-    <ClCompile Include="src\Core\Event\EventQueue.cpp" />
     <ClCompile Include="src\Core\Assets\AssetsManager.cpp" />
     <ClCompile Include="src\Core\Assets\FileSystem.cpp" />
     <ClCompile Include="src\Core\Assets\Json.cpp" />
@@ -27,9 +26,9 @@
     <ClCompile Include="src\Core\Project\ProjectConf.cpp" />
     <ClCompile Include="src\Core\Project\ProjectSetting.cpp" />
     <ClCompile Include="src\Core\Project\ProjectConfig.cpp" />
-    <ClCompile Include="src\Core\Scene\ECS\Environment.cpp" />
-    <ClCompile Include="src\Core\Scene\ECS\ProcessClose.cpp" />
-    <ClCompile Include="src\Core\Scene\ECS\RenderSystem.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\system\Environment.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\system\ProcessClose.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\system\RenderSystem.cpp" />
     <ClCompile Include="src\Core\Scene\Entity.cpp" />
     <ClCompile Include="src\Core\Scene\Instantiate.cpp" />
     <ClCompile Include="src\Core\Scene\Component.cpp" />
@@ -41,10 +40,15 @@
     <ClCompile Include="src\spch.cpp" />
     <ClCompile Include="src\Core\Timer.cpp" />
     <ClCompile Include="src\Core\Event\Input.cpp" />
-    <ClCompile Include="src\Core\Scene\ECS\PhysicsSystem.cpp" />
+    <ClCompile Include="src\Core\Event\EventBus.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\system\PhysicsSystem.cpp" />
     <ClCompile Include="src\Core\Physics\Physics.cpp" />
     <ClCompile Include="src\Core\Physics\PhysicsAPI.cpp" />
     <ClCompile Include="src\Core\Platform\Bullet\BulletPhysicsAPI.cpp" />
+    <ClCompile Include="src\Core\Scene\SceneTree.cpp" />
+    <ClCompile Include="src\Core\Scene\TypeRegistry.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\Eng_Registry.cpp" />
+    <ClCompile Include="src\Core\Reflection.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\Assets\AssetsManager.h" />
@@ -69,7 +73,7 @@
     <ClInclude Include="src\Core\Application.h" />
     <ClInclude Include="src\Core\AppContext.h" />
     <ClInclude Include="src\Core\Event\Event.h" />
-    <ClInclude Include="src\Core\Event\EventQueue.h" />
+    <ClInclude Include="src\Core\Event\EventBus.h" />
     <ClInclude Include="src\Core\Assets\FileSystem.h" />
     <ClInclude Include="src\Core\Assets\Json.h" />
     <ClInclude Include="src\Core\Assets\Model.h" />
@@ -82,15 +86,15 @@
     <ClInclude Include="src\Core\Scene\Component.h" />
     <ClInclude Include="src\Core\Scene\Components\MeshRes.h" />
     <ClInclude Include="src\Core\Scene\Components\RenderComponent.h" />
-    <ClInclude Include="src\Core\Scene\ECS\Camera.h" />
-    <ClInclude Include="src\Core\Scene\ECS\Environment.h" />
-    <ClInclude Include="src\Core\Scene\ECS\Light.h" />
-    <ClInclude Include="src\Core\Scene\ECS\ProcessClose.h" />
-    <ClInclude Include="src\Core\Scene\ECS\RenderRes.h" />
-    <ClInclude Include="src\Core\Scene\ECS\RenderSystem.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\Camera.h" />
+    <ClInclude Include="src\Core\Scene\ECS\system\Environment.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\Light.h" />
+    <ClInclude Include="src\Core\Scene\ECS\system\ProcessClose.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\RenderRes.h" />
+    <ClInclude Include="src\Core\Scene\ECS\system\RenderSystem.h" />
     <ClInclude Include="src\Core\Scene\Program.h" />
     <ClInclude Include="src\Core\Scene\System.h" />
-    <ClInclude Include="src\Core\Scene\ECS\Transform.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\Transform.h" />
     <ClInclude Include="src\Core\Scene\Entity.h" />
     <ClInclude Include="src\Core\Scene\Instantiate.h" />
     <ClInclude Include="src\spch.h" />
@@ -102,10 +106,17 @@
     <ClInclude Include="src\Core\Defines\AllDefines.h" />
     <ClInclude Include="src\Core\Physics\PhysicsAPI.h" />
     <ClInclude Include="src\Core\Platform\Bullet\BulletPhysicsAPI.h" />
-    <ClInclude Include="src\Core\Scene\ECS\PhysicsSystem.h" />
+    <ClInclude Include="src\Core\Scene\ECS\system\PhysicsSystem.h" />
     <ClInclude Include="src\Core\Physics\Physics.h" />
     <ClInclude Include="src\Core\Log.h" />
-    <ClInclude Include="src\Core\Scene\ECS\RigidBody.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\RigidBody.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\Collider.h" />
+    <ClInclude Include="src\Core\Scene\SceneTree.h" />
+    <ClInclude Include="src\Core\Scene\TypeRegistry.h" />
+    <ClInclude Include="src\Core\Scene\ECS\Eng_Registry.h" />
+    <ClInclude Include="src\Core\Reflection.h" />
+    <ClInclude Include="src\Core\Physics\Collider.h" />
+    <ClInclude Include="src\Core\Physics\PhysicsMaterial.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="assets\DefaultAO.png" />

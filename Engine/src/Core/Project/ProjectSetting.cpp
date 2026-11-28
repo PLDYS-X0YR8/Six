@@ -5,6 +5,7 @@
 #include "Core/Render/Mesh.h"
 #include "Core/Render/graphicObj/Material.h"
 #include "Core/Assets/Model.h"
+#include "Core/Scene/SceneTree.h"
 #include <algorithm>
 #include <iostream>
 
@@ -157,6 +158,9 @@ namespace Six {
 		mgr.RegisterCreator(Six::SAssetsType::Model, []() -> std::shared_ptr<Six::SAsset> {
 			return Six::SModel::Create();
 		});
+		mgr.RegisterCreator(Six::SAssetsType::SceneTree, []() -> std::shared_ptr<Six::SAsset> {
+			return Six::SSceneTree::Create();
+			});
 
 		const auto dir = m_impl->assetsPath.ToPath();
 		std::error_code ec;

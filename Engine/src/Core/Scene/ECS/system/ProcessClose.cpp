@@ -2,7 +2,6 @@
 #include "ProcessClose.h"
 #include "Core/Application.h"
 #include "Core/AppContext.h"
-#include "../Entity.h"
 
 namespace Six {
 	bool SProcessClose::Init(){

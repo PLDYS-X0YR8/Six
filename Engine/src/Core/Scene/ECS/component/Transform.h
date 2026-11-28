@@ -1,7 +1,7 @@
 #pragma once
 #include "spch.h"
-#include "../Component.h"
-#include "../Entity.h"
+#include "../../Component.h"
+#include "../../Entity.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -89,4 +89,12 @@ namespace Six {
 			return localMatrix;
 		}
 	};
+
+	REGISTER_CLASS_CREATABLE(STransform)
+	inline bool _reg_STransform = []() {
+		REGISTER_PROPERTY(STransform, position, SReflectionType::Vec3)
+		REGISTER_PROPERTY(STransform, rotation, SReflectionType::Quat)
+		REGISTER_PROPERTY(STransform, scale, SReflectionType::Vec3)
+		return true;
+	}();
 }

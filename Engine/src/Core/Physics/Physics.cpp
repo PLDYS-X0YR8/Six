@@ -20,9 +20,20 @@ namespace Six {
 		}
 	}
 
-	SBodyID SPhysics::CreateBody(const glm::vec3& pos, const glm::vec3& size, float mass, bool isStatic, float friction) {
+	SBodyID SPhysics::CreateBody(const glm::vec3& pos, const glm::quat& rot, SColliderID colliderShape, float mass, bool isStatic, float friction) {
 		if (!m_physicsApi) return 0;
-		return m_physicsApi->CreateBody(pos, size, mass, isStatic, friction);
+		return m_physicsApi->CreateBody(pos, rot, colliderShape, mass, isStatic, friction);
+	}
+
+	SBodyID SPhysics::CreateTrigger(const glm::vec3& pos, const glm::quat& rot, SColliderID colliderShape)
+	{
+		if (!m_physicsApi) return 0;
+		return m_physicsApi->CreateTrigger(pos, rot, colliderShape);
+	}
+
+	SColliderID SPhysics::CreateCollider(const SColliderDesc& desc) {
+		if (!m_physicsApi) return 0;
+		return m_physicsApi->CreateCollider(desc);
 	}
 
 	SMoveCommand SPhysics::GetBodyDelta(SBodyID id) {
@@ -40,13 +51,39 @@ namespace Six {
 		m_physicsApi->SetBodyTransform(id, pos, rot, resetVelocity);
 	}
 
+	void SPhysics::SetTriggerTransform(SBodyID id, const glm::vec3& pos, const glm::quat& rot)
+	{
+		if (!m_physicsApi) return;
+		m_physicsApi->SetTriggerTransform(id, pos, rot);
+	}
+
 	void SPhysics::SetBodyAngularVelocity(SBodyID id, const glm::vec3& angVel) {
 		if (!m_physicsApi) return;
 		m_physicsApi->SetBodyAngularVelocity(id, angVel);
 	}
 
 	void SPhysics::SetBodyLinearVelocity(SBodyID id, const glm::vec3& linVel) {
-		if (!m_physicsApi) return;
+		if (!m_physicsApi) return ;
 		m_physicsApi->SetBodyLinearVelocity(id, linVel);
+	}
+	void SPhysics::PopTriggerEvents(std::vector<STriggerEvent>& out)
+	{
+		if (!m_physicsApi) return;
+		m_physicsApi->PopTriggerEvents(out);
+	}
+	void* SPhysics::GetColliderFromID(SColliderID id)
+	{
+		if (!m_physicsApi) return nullptr;
+		return m_physicsApi->GetColliderFromID(id);
+	}
+	void* SPhysics::GetRigidbodyFromID(SBodyID id)
+	{
+		if (!m_physicsApi) return nullptr;
+		return m_physicsApi->GetRigidbodyFromID(id);
+	}
+	void* SPhysics::GetTriggerFromID(SBodyID id)
+	{
+		if (!m_physicsApi) return nullptr;
+		return m_physicsApi->GetTriggerFromID(id);
 	}
 }

@@ -115,6 +115,7 @@
     <ClCompile Include="..\vendor\imgui\backends\imgui_impl_glfw.cpp" />
     <ClCompile Include="..\vendor\imgui\backends\imgui_impl_opengl3.cpp" />
     <ClCompile Include="..\vendor\imgui\misc\cpp\imgui_stdlib.cpp" />
+    <ClCompile Include="src\Testing\Edt_Registry.cpp" />
     <ClCompile Include="src\Testing\FPSShow.cpp" />
     <ClCompile Include="src\Testing\playercontroller.cpp" />
     <ClCompile Include="src\Testing\YSpin.cpp" />
@@ -129,6 +130,7 @@
     <ClInclude Include="src\PanelBase.h" />
     <ClInclude Include="src\ProjectSetting.h" />
     <ClInclude Include="src\SEditorApp.h" />
+    <ClInclude Include="src\Testing\Edt_Registry.h" />
     <ClInclude Include="src\Testing\FPSShow.h" />
     <ClInclude Include="src\Testing\playercontroller.h" />
     <ClInclude Include="src\Testing\YSpin.h" />
@@ -144,6 +146,7 @@
       <SubType>
       </SubType>
     </None>
+    <None Include="assets\scene1.sixassets.json" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

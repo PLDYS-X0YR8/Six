@@ -1,5 +1,5 @@
 #pragma once
-#include "../System.h"
+#include "../../System.h"
 
 namespace Six {
 	class SIXAPI SProcessClose : public SSystem {

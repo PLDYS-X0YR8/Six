@@ -310,6 +310,26 @@ namespace Six {
 		}
 		return res;
 	}
+	// ★ 列举组件/程序/系统: 返回裸指针副本
+	//   (m_components/m_programs/m_systems 是 unique_ptr 容器, 拷不出来)
+	std::vector<SComponent*> SEntity::GetComponents() const {
+		std::vector<SComponent*> res;
+		res.reserve(m_components.size());
+		for (const auto& c : m_components) if (c) res.push_back(c.get());
+		return res;
+	}
+	std::vector<SProgram*> SEntity::GetPrograms() const {
+		std::vector<SProgram*> res;
+		res.reserve(m_programs.size());
+		for (const auto& p : m_programs) if (p) res.push_back(p.get());
+		return res;
+	}
+	std::vector<SSystem*> SEntity::GetSystems() const {
+		std::vector<SSystem*> res;
+		res.reserve(m_systems.size());
+		for (const auto& s : m_systems) if (s) res.push_back(s.get());
+		return res;
+	}
 
 	// 从父节点摘出自己,但【不】用 erase:
 	// erase 会把后面的兄弟前移并析构最后一个 -> 误删兄弟;而且 erase 位置上的

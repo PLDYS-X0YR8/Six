@@ -1,6 +1,6 @@
 #pragma once
 #include "sixcore.h"
-#include "../System.h"
+#include "../../System.h"
 #include "Core/Physics/Physics.h"
 
 namespace Six {
@@ -17,4 +17,6 @@ namespace Six {
 		virtual void Update() override;
 		virtual void End() override;
 	};
+	// ★ System 是场景级唯一的 -> 不生成"新建实例"工厂
+	REGISTER_CLASS(SPhysicsSystem)
 }

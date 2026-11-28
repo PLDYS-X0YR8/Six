@@ -5,6 +5,9 @@
 #include "graphicObj/Material.h"
 #include "RenderAPI.h"
 #include "Core/Platform/GL/GLMesh.h"
+#include "Core/Scene/Entity.h"
+#include "Core/Scene/ECS/component/Transform.h"
+#include "Core/Scene/ECS/component/RenderRes.h"
 
 namespace Six {
 	// 工厂: 按当前渲染后端创建对应实现(参照 STexture::Create 的写法)
@@ -102,5 +105,27 @@ namespace Six {
 		MeshSetup();
 		LoadState = SAssetsLoadState::Loaded;
 		return this;
+	}
+	SEntity* SMesh::Instantiate(SEntity* parent, const std::string& name) {
+		if (!parent) return nullptr;
+		// ★ 拿自己的 shared_ptr: SRenderRes 要持有 shared_ptr<SMesh>,
+		//   但绝不能在这儿 new 一个 —— 资产归 AssetManager 管, 自己 new 会 double free。
+		//   Self() 锁出来的和 Manager 持有的是同一个控制块。
+		auto self = std::static_pointer_cast<SMesh>(Self());
+		if (!self) {
+			std::cerr << "[MeshAsset] Instantiate: 资产没被 AssetManager 注册, 拿不到 shared_ptr" << std::endl;
+			return nullptr;
+		}
+		SEntity* e = parent->CreateChild(name.empty() ? "Mesh" : name);
+		if (!e) return nullptr;
+		// ★ 建一个【单位】transform:
+		//   位置/旋转由场景文件里的 STransform 组件覆盖
+		//   (组件"同类型唯一", 后建的会拿到同一个组件再改属性, 不会新建第二个)。
+		//   STtransform 默认已经是 position(0) + 单位四元数 + scale(1);
+		//   旋转特意用显式单位四元数 —— glm::quat() 是零长度四元数(见 Transform.h 注释)。
+		e->CreateComponent<STransform>();
+		// ★ 几何 + 材质: 与资产共享同一份
+		e->CreateComponent<SRenderRes>(self, material);
+		return e;
 	}
 }

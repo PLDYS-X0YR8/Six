@@ -1,36 +1,91 @@
 #pragma once
 #include "spch.h"
 #include "Core/Defines/AllDefines.h"
+
+namespace Six {
+	// ★ FNV-1a hash —— 事件类型 id 用它, 不用自增计数器。
+	//   计数器(m_nextid++)跨 DLL 不一致: Engine.dll 和 Editor.exe 各数各的,
+	//   结果是 Editor 里 is<SCollideEvent>() 永远 false。
+	//   typeid(T).name() 在同一编译器下跨模块/跨 DLL 完全一致 -> hash 也就一致。
+	//   (和 SComponent 的 HashTypeName 同一个思路)
+	inline size_t SEventHashTypeName(const char* s) {
+		constexpr size_t FNV_OFFSET = 14695981039346656037ULL;
+		constexpr size_t FNV_PRIME = 1099511628211ULL;
+		size_t h = FNV_OFFSET;
+		while (*s) {
+			h ^= static_cast<size_t>(*s++);
+			h *= FNV_PRIME;
+		}
+		return h;
+	}
+}
+
 #define SIX_EVENT(cc) \
 	public: \
 		static size_t GetStaticTypeId() { \
 			return StaticTypeId<cc>(); \
 		} \
-		virtual size_t GetTypeId() const override { return GetStaticTypeId(); }
+		static size_t GetStaticType() { \
+			return StaticTypeId<cc>(); \
+		} \
+		virtual size_t GetTypeId() const override { return GetStaticTypeId(); } \
+		virtual size_t GetEventType() const override { return GetStaticTypeId(); }
 namespace Six{
 	class SIXAPI SEvent {
 	public:
 		virtual ~SEvent() = default;
 		virtual size_t GetTypeId() const = 0;
+		// ★ 事件类型标识(和 GetTypeId 同一个值, 两个名字都留着方便用)
+		virtual size_t GetEventType() const { return GetTypeId(); }
 		template <typename T>
 		static size_t StaticTypeId() {
-			static size_t id = m_nextid++;
+			static const size_t id = SEventHashTypeName(typeid(T).name());
 			return id;
 		}
 
 		virtual std::string toString() const = 0;
 		template <typename T>
 		bool is() const { return GetTypeId() == T::GetStaticTypeId(); }
-
-		// ★ 事件来源窗口(GLFWwindow*): 多窗口时靠它区分输入来自
-		//   编辑器窗口还是游戏窗口(GLFW 的回调本来就带这个参数, 之前被丢掉了)。
 		void SetSourceWindow(void* w) { m_sourceWindow = w; }
 		void* GetSourceWindow() const { return m_sourceWindow; }
-	private:
-		void* m_sourceWindow = nullptr;
-		static size_t m_nextid;
-	};
 
+		// ★ handled 标志: 任何接收者都可以把事件标记成"已处理",
+		//   派发器看到它就停 —— 相当于 DOM 的 stopPropagation。
+		bool IsHandled() const { return m_handled; }
+		void SetHandled(bool handled) { m_handled = handled; }
+	protected:
+		void* m_sourceWindow = nullptr;
+		bool m_handled = false;
+	};
+	// ★ 类型安全的分发器: 拿一个事件, 试着用 T 类型的处理函数接它。
+	//   用法:
+	//     void MyProgram::OnEvent(SEvent& e) {
+	//         SEventDispatcher d(e);
+	//         d.Dispatch<SCollideEvent>([](SCollideEvent& ev) {
+	//             ...; return true;   // 返回值写进 handled
+	//         });
+	//     }
+	class SEventDispatcher {
+		template<typename T>
+		using EventFn = std::function<bool(T&)>;
+	public:
+		SEventDispatcher(SEvent& event)
+			: m_Event(event) {
+		}
+
+		template<typename T>
+		bool Dispatch(EventFn<T> func) {
+			if (m_Event.GetEventType() == T::GetStaticType())
+			{
+				m_Event.SetHandled(func(static_cast<T&>(m_Event)));
+				return true;
+			}
+			return false;
+		}
+		bool IsHandled() const { return m_Event.IsHandled(); }
+	private:
+		SEvent& m_Event;
+	};
 	class SIXAPI SWinClosedEvent : public SEvent {
 		SIX_EVENT(SWinClosedEvent)
 	public:

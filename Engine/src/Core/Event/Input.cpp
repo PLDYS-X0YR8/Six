@@ -16,124 +16,140 @@ namespace Six {
 			return SInput::Get().IsMouseButtonDown(code);
 	}
 
-	void SInput::Update() {
-		auto events = Six::SEventQueue::Get().GetAll();
-		for (auto* ev:events)
+	void SInput::Init() {
+		// ★ 重置所有按键/鼠标状态(引擎启动时调一次)
+		memset(m_KeysDown, 0, sizeof(m_KeysDown));
+		memset(m_KeysPressed, 0, sizeof(m_KeysPressed));
+		memset(m_KeysReleased, 0, sizeof(m_KeysReleased));
+		memset(m_MouseDown, 0, sizeof(m_MouseDown));
+		memset(m_MousePressed, 0, sizeof(m_MousePressed));
+		memset(m_MouseReleased, 0, sizeof(m_MouseReleased));
+		m_MousePos = { 0.0f, 0.0f };
+		m_LastMousePos = { 0.0f, 0.0f };
+		m_MouseScroll = { 0.0f, 0.0f };
+	}
+
+	// ★ 事件入口 —— 由 SEventBus 派发过来(一个事件一次调用)。
+	//   这里【只】更新按键/鼠标状态;
+	//   axis 的平滑计算在 Update() 里每帧做一次(不是每个事件做一次)。
+	void SInput::OnEvent(SEvent& e) {
+		// ★ 按来源窗口判断这个事件属于哪个环境:
+		//   Runtime 窗口的事件 -> Runtime
+		//   Editor  窗口的事件 -> Runtime(仅当 Runtime 输入上下文激活时)
+		//   找不到来源窗口的旧事件 -> 按 Editor(保守, 不驱动游戏)
+		const SWindowEnvironment winEnv = SWindow::GetEnvironmentOf(e.GetSourceWindow());
+		const bool isRuntime = (winEnv == SWindowEnvironment::Runtime) ||
+			(m_runtimeActive && winEnv == SWindowEnvironment::Editor);
+
+		bool accept = false;
+		switch (m_env) {
+		case SRuntimeEnvironment::Runtime: accept = isRuntime;  break;
+		case SRuntimeEnvironment::Editor:  accept = !isRuntime; break;
+		case SRuntimeEnvironment::Both:    accept = true;       break;
+		}
+		// ★ 抬起类事件无条件接受 —— 否则"按下"状态永远清不掉:
+		//   按住 W 时焦点切走 -> 松手被过滤 -> m_KeysDown[W] 永远 true -> 相机一直走
+		const bool isRelease = e.is<SKeyReleasedEvent>() || e.is<SMouseButtonReleasedEvent>();
+		if (!accept && !isRelease) return;
+
+		// ★ Both 模式: 键盘两边都收, 但鼠标只跟 Runtime 窗口
+		//   (两个窗口坐标系不同, 混着算 delta 会是巨大跳变 -> 视角疯转)
+		if (m_env == SRuntimeEnvironment::Both && !isRuntime &&
+			SWindow::GetRuntimeWindow() != nullptr &&
+			(e.is<SMouseMovedEvent>() || e.is<SMouseScrolledEvent>()))
+			return;
+
+		// ★ 环境切换的那一帧: 鼠标 delta 会是跨坐标系的巨大跳变 -> 视角疯转
+		if (accept && isRuntime != m_lastEventWasRuntime) {
+			m_LastMousePos = m_MousePos;
+			m_lastEventWasRuntime = isRuntime;
+		}
+
+		if (e.is<SKeyPressedEvent>())
 		{
-			// ★ 按来源窗口判断这个事件属于哪个环境:
-			//   Runtime 窗口的事件 -> Runtime
-			//   Editor  窗口的事件 -> Runtime(仅当 Runtime 输入上下文激活时)
-			//   找不到来源窗口的旧事件 -> 按 Editor(保守, 不驱动游戏)
-			const SWindowEnvironment winEnv = SWindow::GetEnvironmentOf(ev->GetSourceWindow());
-			const bool isRuntime = (winEnv == SWindowEnvironment::Runtime) ||
-				(m_runtimeActive && winEnv == SWindowEnvironment::Editor);
+			auto event = static_cast<const SKeyPressedEvent*>(&e);
+			if (event->GetRepeat() == 0) {
+				m_KeysPressed[(int)event->GetKeyCode()] = true;
+			}
+			m_KeysDown[(int)event->GetKeyCode()] = true;
+		}
+		else if (e.is<SKeyReleasedEvent>()) {
+			auto event = static_cast<const SKeyReleasedEvent*>(&e);
+			m_KeysReleased[(int)event->GetKeyCode()] = true;
+			m_KeysDown[(int)event->GetKeyCode()] = false;
+		}
+		else if (e.is<SMouseButtonPressedEvent>())
+		{
+			auto event = static_cast<const SMouseButtonPressedEvent*>(&e);
+			m_MousePressed[(int)event->GetMouseButton()] = event->GetRepeat() == 0;
+			m_MouseDown[(int)event->GetMouseButton()] = true;
+		}
+		else if (e.is<SMouseButtonReleasedEvent>()) {
+			auto event = static_cast<const SMouseButtonReleasedEvent*>(&e);
+			m_MouseReleased[(int)event->GetMouseButton()] = true;
+			m_MouseDown[(int)event->GetMouseButton()] = false;
+		}
+		else if (e.is<SMouseMovedEvent>())
+		{
+			auto event = static_cast<const SMouseMovedEvent*>(&e);
+			m_MousePos = { event->GetX(),event->GetY() };
+		}
+		else if (e.is<SMouseScrolledEvent>())
+		{
+			auto event = static_cast<const SMouseScrolledEvent*>(&e);
+			m_MouseScroll = { event->GetX(),event->GetY() };
+		}
+	}
 
-			bool accept = false;
-			switch (m_env) {
-			case SRuntimeEnvironment::Runtime: accept = isRuntime;  break;
-			case SRuntimeEnvironment::Editor:  accept = !isRuntime; break;
-			case SRuntimeEnvironment::Both:    accept = true;       break;
-			}
-			// ★ 抬起类事件无条件接受 —— 否则"按下"状态永远清不掉:
-			//   按住 W 时焦点切走 -> 松手被过滤 -> m_KeysDown[W] 永远 true -> 相机一直走
-			const bool isRelease = ev->is<SKeyReleasedEvent>() || ev->is<SMouseButtonReleasedEvent>();
-			if (!accept && !isRelease) continue;
+	// ★ 每帧一次: 只做 axis 的平滑计算(读 OnEvent 维护好的状态)
+	void SInput::Update() {
+	for (auto& axis : m_axises) {
+		float dt = Six::SGetTimer()->deltatime;
+		// 1. 鼠标增量轴（如 Mouse X/Y）特殊处理，直接读 Delta
+		if (axis.type == SAxisType::MouseX) {
+			axis.calc = (m_MousePos.first - m_LastMousePos.first) * axis.sensitivity;
+			continue;
+		}
+		else if (axis.type == SAxisType::MouseY) {
+			axis.calc = (m_MousePos.second - m_LastMousePos.second) * axis.sensitivity;
+			continue;
+		}
 
-			// ★ Both 模式: 键盘两边都收, 但鼠标只跟 Runtime 窗口
-			//   (两个窗口坐标系不同, 混着算 delta 会是巨大跳变 -> 视角疯转)
-			if (m_env == SRuntimeEnvironment::Both && !isRuntime &&
-				SWindow::GetRuntimeWindow() != nullptr &&
-				(ev->is<SMouseMovedEvent>() || ev->is<SMouseScrolledEvent>()))
-				continue;
+		// 2. 纯按键轴（键盘或鼠标按键）的平滑计算
+		double target = 0.0;
 
-			// ★ 环境切换的那一帧: 鼠标 delta 会是跨坐标系的巨大跳变 -> 视角疯转
-			if (accept && isRuntime != m_lastEventWasRuntime) {
-				m_LastMousePos = m_MousePos;
-				m_lastEventWasRuntime = isRuntime;
-			}
+		// 只要任何一个正向键按下，target 就 +1
+		if (axis.positiveButton.IsPressed() || axis.alt_positiveButton.IsPressed()) {
+			target += 1.0;
+		}
+		// 只要任何一个负向键按下，target 就 -1
+		if (axis.negativeButton.IsPressed() || axis.alt_negativeButton.IsPressed()) {
+			target -= 1.0;
+		}
 
-			if (ev->is<SKeyPressedEvent>())
-			{
-				auto event = static_cast<const SKeyPressedEvent*>(ev);
-				if (event->GetRepeat() == 0) {
-					m_KeysPressed[(int)event->GetKeyCode()] = true;
-				}
-				m_KeysDown[(int)event->GetKeyCode()] = true;
+		// 3. 平滑插值 (Gravity / Sensitivity)
+		if (target != 0.0) {
+			// 如果有输入，按灵敏度靠近目标值
+			double step = axis.sensitivity * dt;
+			if (axis.calc < target) {
+				axis.calc = std::min(axis.calc + step, target);
 			}
-			else if (ev->is<SKeyReleasedEvent>()) {
-				auto event = static_cast<const SKeyReleasedEvent*>(ev);
-				m_KeysReleased[(int)event->GetKeyCode()] = true;
-				m_KeysDown[(int)event->GetKeyCode()] = false;
-			}
-			else if (ev->is<SMouseButtonPressedEvent>())
-			{
-				auto event = static_cast<const SMouseButtonPressedEvent*>(ev);
-				m_MousePressed[(int)event->GetMouseButton()] = event->GetRepeat() == 0;
-				m_MouseDown[(int)event->GetMouseButton()] = true;
-			}
-			else if (ev->is<SMouseButtonReleasedEvent>()) {
-				auto event = static_cast<const SMouseButtonReleasedEvent*>(ev);
-				m_MouseReleased[(int)event->GetMouseButton()] = true;
-				m_MouseDown[(int)event->GetMouseButton()] = false;
-			}
-			else if (ev->is<SMouseMovedEvent>())
-			{
-				auto event = static_cast<const SMouseMovedEvent*>(ev);
-				m_MousePos = { event->GetX(),event->GetY() };
-			}
-			else if (ev->is<SMouseScrolledEvent>())
-			{
-				auto event = static_cast<const SMouseScrolledEvent*>(ev);
-				m_MouseScroll = { event->GetX(),event->GetY() };
+			else if (axis.calc > target) {
+				axis.calc = std::max(axis.calc - step, target);
 			}
 		}
-		for (auto& axis : m_axises) {
-			float dt = Six::SGetTimer()->deltatime;
-			// 1. 鼠标增量轴（如 Mouse X/Y）特殊处理，直接读 Delta
-			if (axis.type == SAxisType::MouseX) {
-				axis.calc = (m_MousePos.first - m_LastMousePos.first) * axis.sensitivity;
-				continue;
+		else {
+			// 如果没有输入，按重力回弹到 0
+			double step = axis.gravity * dt;
+			if (axis.calc < target) {
+				axis.calc = std::min(axis.calc + step, target);
 			}
-			else if (axis.type == SAxisType::MouseY) {
-				axis.calc = (m_MousePos.second - m_LastMousePos.second) * axis.sensitivity;
-				continue;
-			}
-
-			// 2. 纯按键轴（键盘或鼠标按键）的平滑计算
-			double target = 0.0;
-
-			// 只要任何一个正向键按下，target 就 +1
-			if (axis.positiveButton.IsPressed() || axis.alt_positiveButton.IsPressed()) {
-				target += 1.0;
-			}
-			// 只要任何一个负向键按下，target 就 -1
-			if (axis.negativeButton.IsPressed() || axis.alt_negativeButton.IsPressed()) {
-				target -= 1.0;
-			}
-
-			// 3. 平滑插值 (Gravity / Sensitivity)
-			if (target != 0.0) {
-				// 如果有输入，按灵敏度靠近目标值
-				double step = axis.sensitivity * dt;
-				if (axis.calc < target) {
-					axis.calc = std::min(axis.calc + step, target);
-				}
-				else if (axis.calc > target) {
-					axis.calc = std::max(axis.calc - step, target);
-				}
-			}
-			else {
-				// 如果没有输入，按重力回弹到 0
-				double step = axis.gravity * dt;
-				if (axis.calc < target) {
-					axis.calc = std::min(axis.calc + step, target);
-				}
-				else if (axis.calc > target) {
-					axis.calc = std::max(axis.calc - step, target);
-				}
+			else if (axis.calc > target) {
+				axis.calc = std::max(axis.calc - step, target);
 			}
 		}
-		
+	}
+	
 	}
 
 	void SInput::EndFrame() {

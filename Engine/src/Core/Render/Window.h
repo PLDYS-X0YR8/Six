@@ -35,6 +35,11 @@ class SGraphicsContext;
 		int GetPixelWidth() const;
 		int GetPixelHeight() const;
 		void OnUpdate();
+		// ★ 只 poll 不 swap —— 必须在【主循环最前面】调。
+		//   事件是立刻派发的: poll 排在 EndFrame() 之后的话,
+		//   这一帧的 press 事件会被同一帧末尾的 EndFrame 立刻清掉,
+		//   Program 下一帧读 IsKeyPressed() 就永远是 false。
+		void PollEvents();
 		void OnShutdown();
 		bool ShouldClose();
 

@@ -1,0 +1,140 @@
+{
+    "asset-name": "scene1",
+    "asset-type": "SceneTree",
+    "items": {
+        "root": {
+            "name": "Scene",
+            "entityType": "Scene",
+            "systems": [
+                {
+                    "type": "SRenderSystem",
+                    "attr": {}
+                },
+                {
+                    "type": "SPhysicsSystem",
+                    "attr": {}
+                },
+                {
+                    "type": "FPSPrint",
+                    "attr": {}
+                },
+                {
+                    "type": "SEnvironment",
+                    "attr": {
+                        "sky": [ 0.2, 0.22, 0.28 ],
+                        "ground": [ 0.1, 0.09, 0.08 ],
+                        "intensity": 3.0
+                    }
+                }
+            ],
+            "children": [
+                {
+                    "name": "Floor",
+                    "entityType": "Entity",
+                    "components": [
+                        {
+                            "type": "STransform",
+                            "attr": {
+                                "position": [ 0.0, -0.5, 0.0 ]
+                            }
+                        },
+                        {
+                            "type": "SBoxCollider",
+                            "attr": {
+                                "halfExtents": [ 100.0, 1.0, 100.0 ],
+                                "is_trigger": false
+                            }
+                        },
+                        {
+                            "type": "SRigidBody",
+                            "attr": {
+                                "mass": 1.0,
+                                "isStatic": true,
+                                "friction": 0.5
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Teapot",
+                    "entityType": "Entity",
+                    "asset": "//teapot.sixasset.json",
+                    "components": [
+                        {
+                            "type": "STransform",
+                            "attr": {
+                                "position": [ 0.0, 10.0, 0.0 ]
+                            }
+                        },
+                        {
+                            "type": "SBoxCollider",
+                            "attr": {
+                                "halfExtents": [ 0.643, 0.315, 0.400 ],
+                                "is_trigger": false
+                            }
+                        },
+                        {
+                            "type": "SRigidBody",
+                            "attr": {
+                                "mass": 1.0,
+                                "isStatic": false,
+                                "friction": 0.0
+                            }
+                        }
+                    ],
+                    "programs": [
+                        {
+                            "type": "YSpin",
+                            "attr": {}
+                        }
+                    ]
+                },
+                {
+                    "name": "Main Camera",
+                    "entityType": "Entity",
+                    "components": [
+                        {
+                            "type": "STransform",
+                            "attr": {
+                                "position": [ 0.0, 0.0, 3.0 ],
+                                "rotation": [ 0.0, 0.0, -0.4794255, 0.8775826 ]
+                            }
+                        },
+                        {
+                            "type": "SCamera",
+                            "attr": {
+                                "is_main": true
+                            }
+                        }
+                    ],
+                    "programs": [
+                        {
+                            "type": "PlayerController",
+                            "attr": {}
+                        }
+                    ]
+                },
+                {
+                    "name": "Sun",
+                    "entityType": "Entity",
+                    "components": [
+                        {
+                            "type": "STransform",
+                            "attr": {
+                                "position": [ 1.0, 1.0, 1.0 ]
+                            }
+                        },
+                        {
+                            "type": "SDirLight",
+                            "attr": {
+                                "dir": [ 0.485, 0.776, 0.485 ],
+                                "color": [ 1.0, 1.0, 1.0 ],
+                                "intensity": 3.0
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

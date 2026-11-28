@@ -9,11 +9,19 @@ public:
 	virtual void End() override;
 public:
 	float speed = 1.f;
+	float sensitivity = 1.f;
 private:
 	Six::STransform* m_transform = nullptr;
 	float pitch = 0.f, yaw = 0.f;
-	float sensitivity = 1.f;
 private:
 	void Move();
 	void Look();
 };
+
+// ★ 反射注册(同 YSpin: 进 Engine.dll 那份全局反射表)
+REGISTER_CLASS_CREATABLE(PlayerController)
+inline bool _reg_PlayerController = []() {
+	REGISTER_PROPERTY(PlayerController, speed, Six::SReflectionType::Float)
+	REGISTER_PROPERTY(PlayerController, sensitivity, Six::SReflectionType::Float)
+	return true;
+}();

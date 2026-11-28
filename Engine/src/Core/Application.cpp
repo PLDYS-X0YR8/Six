@@ -9,6 +9,8 @@
 #include <glfw3.h>
 
 namespace Six {
+	// priority 100: Application 最先收到事件(早于 Input 200 / 场景 300)
+	SApplication::SApplication() : SEventTarget(100) {}
 	SApplication::~SApplication() {
 		Shutdown();
 		// ★ 资产必须在 GL context 销毁之前释放:
@@ -67,6 +69,41 @@ namespace Six {
 		}
 		return ok;
 	}
+	void SApplication::OnEvent(SEvent& e) {
+		// ★ 基类不处理任何事件; 派生类(Editor / Sandbox)可以重写。
+	}
+
+	void SApplication::BroadcastEvent(SEvent& e) {
+		// ★ 把事件广播给场景里的 System 和 Program。
+		//   系统先于程序: SEntity::Update() 也是先跑 systems 再跑 programs,
+		//   所以物理系统这一帧产出的事件, 当帧就能被 Program 消费。
+		for (auto* root : m_roots) {
+			if (!root) continue;
+			std::vector<SEntity*> all;
+			all.push_back(root);
+			auto subs = root->FilterRecursive([](const SEntity&) { return true; });
+			all.insert(all.end(), subs.begin(), subs.end());
+			for (auto* ent : all) {
+				for (auto* sys : ent->GetSystems()) {
+					if (!sys) continue;
+					sys->OnEvent(e);
+					if (e.IsHandled()) return;
+				}
+				for (auto* prg : ent->GetPrograms()) {
+					if (!prg) continue;
+					prg->OnEvent(e);
+					if (e.IsHandled()) return;
+				}
+			}
+		}
+	}
+
+	void SApplication::PollEvents() {
+		// ★ 主循环最前面调: 处理 GLFW 事件(窗口/输入)并立刻派发。
+		//   glfwPollEvents() 是全局的, 一次调用就能处理所有窗口的事件。
+		if (m_window) m_window->PollEvents();
+	}
+
 	void SApplication::OnShutdown() {
 		if (m_activeScene) {
 			m_activeScene->End();

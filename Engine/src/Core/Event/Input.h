@@ -1,6 +1,5 @@
 #pragma once
-#include "Event.h"
-#include "EventQueue.h"
+#include "EventBus.h"
 #include "spch.h"
 
 
@@ -25,10 +24,11 @@ namespace Six {
         bool raw = false;
         double calc = 0.0;
     };
-	class SIXAPI SInput {
+	class SIXAPI SInput : public SEventTarget {
 	public:
-		SInput() = default;
-		~SInput() = default;
+		// priority 200: 早于场景 System/Program(300), 保证 Program 读到的是本帧最新输入
+		SInput() : SEventTarget(200) {}
+		~SInput() override = default;
 		SInput(const SInput&) = delete;
 		SInput& operator=(const SInput&) = delete;
 		static SInput& Get() {
@@ -52,7 +52,9 @@ namespace Six {
         std::pair<float,float> GetMousePosition() const { return m_MousePos; }
         std::pair<float, float> GetMouseScroll() const { return m_MouseScroll; }
 
+        void OnEvent(SEvent& e) override;
         void Update();
+        void Init();
         void EndFrame();
         double GetAxis(std::string name) const;
         std::vector<SAxis> GetAxises() const;

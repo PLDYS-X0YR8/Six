@@ -1,6 +1,6 @@
 #pragma once
-#include "../Component.h"
-#include "../Entity.h"
+#include "../../Component.h"
+#include "../../Entity.h"
 #include "Transform.h"
 #include "Core/Render/Renderer.h"
 #include <glm/glm.hpp>
@@ -42,4 +42,13 @@ namespace Six {
 			return glm::lookAt(trans->position, trans->position+trans->GetForward(), { 0.f,1.f,0.f });
 		}
 	};
+	REGISTER_CLASS_CREATABLE(SCamera)
+	inline bool _reg_SCamera = []() {
+	REGISTER_PROPERTY(SCamera, is_main, SReflectionType::Bool)
+		REGISTER_PROPERTY(SCamera, is_orthographic, SReflectionType::Bool)
+		REGISTER_PROPERTY(SCamera, foSize, SReflectionType::Float)
+		REGISTER_PROPERTY(SCamera, nearPlane, SReflectionType::Float)
+		REGISTER_PROPERTY(SCamera, farPlane, SReflectionType::Float)
+		return true;
+	}();
 }

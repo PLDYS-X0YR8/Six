@@ -3,8 +3,8 @@
 #include "Json.h"
 #include "../Render/MeshLoader.h"
 #include "../Scene/Entity.h"
-#include "../Scene/ECS/Transform.h"
-#include "../Scene/ECS/RenderRes.h"
+#include "../Scene/ECS/component/Transform.h"
+#include "../Scene/ECS/component/RenderRes.h"
 #include <glm/gtc/quaternion.hpp>
 #include <cmath>
 

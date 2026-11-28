@@ -1,5 +1,6 @@
 #pragma once
 #include "../../Physics/PhysicsAPI.h"
+#include <BulletCollision/CollisionDispatch/btGhostObject.h>
 
 class btDiscreteDynamicsWorld;
 class btBroadphaseInterface;
@@ -8,6 +9,8 @@ class btCollisionConfiguration;
 class btSequentialImpulseConstraintSolver;
 class btRigidBody;
 class btCollisionShape;
+class btGhostObject;
+class btGhostPairCallback;
 namespace Six {
 	class S_BulletPhysicsAPI : public SPhysicsAPI {
 	public:
@@ -21,27 +24,35 @@ namespace Six {
 		virtual bool Init() override;
 		virtual void Step(float deltatime) override ;
 		virtual void Shutdown() override;
-		virtual SBodyID CreateBody(const glm::vec3& pos, const glm::vec3& size, float mass, bool isStatic, float friction) override;
+		virtual SBodyID CreateBody(const glm::vec3& pos, const glm::quat& rot, SColliderID colliderShape, float mass, bool isStatic, float friction) override;
+		virtual SBodyID CreateTrigger(const glm::vec3& pos, const glm::quat& rot, SColliderID colliderShape) override;
+		virtual SColliderID CreateCollider(const SColliderDesc& cdesc) override;
 		virtual SMoveCommand GetBodyDelta(SBodyID id) override;
 		virtual void GetBodyTransform(SBodyID id, glm::vec3& pos, glm::quat& rot) override;
 		virtual void SetBodyTransform(SBodyID id, const glm::vec3& pos, const glm::quat& rot, bool resetVelocity) override;
+		virtual void SetTriggerTransform(SBodyID id, const glm::vec3& pos, const glm::quat& rot) override;
 		virtual void SetBodyAngularVelocity(SBodyID id, const glm::vec3& angVel) override;
 		virtual void SetBodyLinearVelocity(SBodyID id, const glm::vec3& linVel) override;
+		virtual void PopTriggerEvents(std::vector<STriggerEvent>& out) override;
+		virtual void* GetColliderFromID(SColliderID id) override;
+		virtual void* GetRigidbodyFromID(SBodyID id) override;
+		virtual void* GetTriggerFromID(SBodyID id) override;
 	private:
 		std::unique_ptr<btDiscreteDynamicsWorld> m_dynamicsWorld;
 		std::unique_ptr<btBroadphaseInterface> m_broadphase;
 		std::unique_ptr<btDispatcher> m_dispatcher;
 		std::unique_ptr<btCollisionConfiguration> m_collisionConfig;
 		std::unique_ptr<btSequentialImpulseConstraintSolver> m_solver;
-		// ★ m_shapes 必须声明在 m_bodies 【之前】:
-		//   成员是逆序析构的, 刚体析构时还握着 shape 的指针,
-		//   shape 要是先被 delete 掉, 就是 use-after-free
-		std::vector<std::unique_ptr<btCollisionShape>> m_shapes;
 		std::unordered_map<SBodyID, std::unique_ptr<btRigidBody>> m_bodies;
-		// ★ 增量基准: 上一次取走增量时的位姿。
-		//   当前位姿 - 基准 = 这一帧刚体移动了多少(位移 + 相对旋转)。
+		std::unordered_map<SColliderID, std::unique_ptr<btCollisionShape>> m_colliders;
+		std::unordered_map<SBodyID, std::unique_ptr<btGhostObject>> m_triggers;
 		std::unordered_map<SBodyID, glm::vec3> m_prevPos;
 		std::unordered_map<SBodyID, glm::quat> m_prevRot;
-		SBodyID m_nextId = 1;
+		std::unordered_map<btCollisionObject*, SColliderID> m_objectCollider;    // ★ object -> 它的 collider id
+		std::unordered_map<SColliderID, SBodyID>         m_triggerByCollider; // ★ collider id -> trigger
+		std::unordered_map<SBodyID, std::set<SColliderID>> m_triggerPrevOverlap; // ★ 上一帧重叠集(diff 基准)
+		btGhostPairCallback                                    m_ghostPairCallback;
+		SBodyID m_bodyNextId = 1;
+		SColliderID m_colliderNextId = 1;
 	};
 }

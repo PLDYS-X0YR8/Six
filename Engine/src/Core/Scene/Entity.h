@@ -225,6 +225,12 @@ namespace Six {
         SEntityType GetType() { return m_type; }
         std::vector<SEntity*> GetChildren() const;
         std::vector<SEntity*> GetChildren();
+        // ★ Inspector/工具需要"这个实体上挂了哪些东西"。
+        //   m_components/m_programs/m_systems 是 unique_ptr 容器(拷不出来),
+        //   这里返回裸指针副本 —— 调用方只读, 生命周期跟实体一致。
+        std::vector<SComponent*> GetComponents() const;
+        std::vector<SProgram*> GetPrograms() const;
+        std::vector<SSystem*> GetSystems() const;
     private:
         // 从父节点摘出自己,但【不】用 erase:
         // erase 会把后面的兄弟前移并析构最后一个 -> 误删兄弟;而且 erase 位置上的

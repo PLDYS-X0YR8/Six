@@ -3,12 +3,22 @@
 #include "Timer.h"
 #include "Render/Window.h"
 #include "Scene/Entity.h"
+#include "Event/EventBus.h"
 
 namespace Six {
-	class SIXAPI SApplication {
+	class SIXAPI SApplication : public SEventTarget {
 	public:
+		SApplication();
 		virtual ~SApplication();
 		virtual void OnUpdate();
+		// ★ 事件入口(SEventTarget 接口): 基类默认什么都不做。
+		void OnEvent(SEvent& e) override;
+		// ★ 已废弃: System / Program 现在继承 SEventTarget, 构造时自动注册进
+		//   事件总线, Dispatch 会统一派发给它们。保留仅为兼容旧调用;
+		//   不要再调用, 否则同一事件会被派发两次。
+		void BroadcastEvent(SEvent& e);
+		// ★ 主循环最前面调: 处理 GLFW 窗口/输入事件并立刻派发
+		virtual void PollEvents();
 		virtual bool OnInit();
 		virtual void OnShutdown();
 		virtual bool ShouldClose();

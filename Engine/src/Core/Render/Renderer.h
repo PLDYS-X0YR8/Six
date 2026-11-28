@@ -5,8 +5,7 @@
 #include "graphicObj/Viewport.h"
 #include "Mesh.h"
 #include "RenderAPI.h"
-#include "Core/Scene/ECS/Light.h"
-#include <glm/glm.hpp>
+#include "Core/Scene/ECS/component/Light.h"
 
 namespace Six {
 	struct SIXAPI SRenderCommand {

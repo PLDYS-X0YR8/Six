@@ -1,8 +1,12 @@
 #pragma once
 #include "spch.h"
+// ★ Program 的派生类要用 REGISTER_CLASS 注册, 必须能看到反射宏/类型
+#include "../Reflection.h"
+// ★ 继承 SEventTarget, 需要事件总线接口的完整定义
+#include "../Event/EventBus.h"
 namespace Six{
 	class SEntity;
-	class SIXAPI SProgram {
+	class SIXAPI SProgram : public SEventTarget {
 	public:
 		virtual size_t GetTypeId() const = 0;
 		template <typename T>
@@ -21,6 +25,9 @@ namespace Six{
 		virtual bool Init() = 0;
 		virtual void Update() = 0;
 		virtual void End() = 0;
+		// ★ 事件入口(SEventTarget 接口): 默认什么都不做。
+		//   派生类按需重写, 用 SEventDispatcher 做类型安全的分发。
+		void OnEvent(SEvent& e) override {}
 		virtual bool IsEnable() const;
 		virtual void SetEnable(bool enable);
 		virtual std::string GetName() = 0;

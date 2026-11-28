@@ -17,24 +17,24 @@
 	</p>
 </div>
 
----
 
-## ✨ Features / 项目特性
+## Features / 项目特性
 
-*   🧱 **自定义 ECS 架构**：基于 `Entity` / `Component` / `System` / `Program` 彻底解耦的高性能架构。
-*   🎨 **现代渲染管线**：基于 OpenGL，已实现基础 PBR（物理基于渲染）材质与光照。
-*   📥 **模型导入**：集成 Assimp，`SMeshLoader` 可直接加载 glTF / FBX / OBJ 等格式网格。
-*   🖥️ **内置编辑器**：深度集成 Dear ImGui，包含 `Hierarchy`、`Inspector`、`Project Setting` 等完整面板。
-*   📦 **资产管理系统**：实现基础的 `AssetsManager` 与跨平台路径解析（`SPath`），支持 Json 序列化。
-*   ⚙️ **输入系统**：封装了支持平滑插值（Gravity/Sensitivity）的 Input Axis 系统。
+*   **自定义 ECS 架构**：基于 `Entity` / `Component` / `System` / `Program` 彻底解耦的高性能架构。
+*   **现代渲染管线**：目前支持 OpenGL，已实现基础 PBR（基于物理渲染）材质与光照。
+*   **模型导入**：集成 Assimp，`SMeshLoader` 可直接加载 glTF / FBX / OBJ 等格式网格。
+*   **内置编辑器**：深度集成 Dear ImGui，包含 `Hierarchy`、`Inspector`、`Project Setting` 等完整面板。
+*   **资产管理系统**：实现基础的 `AssetsManager` 与跨平台路径解析（`SPath`），支持 Json 序列化。
+*   **输入系统**：封装了支持平滑插值（Gravity/Sensitivity）的 Input Axis 系统。
+*   **物理系统**：目前支持 Bullet，已实现添加刚体及初步物理模拟。
 
-## 💻 Platform / 平台支持
+## Platform / 平台支持
 
 *   ✅ **Windows** (当前开发平台)
 *   ❌ **macOS** (暂不支持)
 *   ❌ **Linux** (暂不支持)
 
-## 📦 集成方式 / Integration
+## 集成方式 / Integration
 
 SixEngine 以 **动态库 + 头文件** 的形式提供。两种获取方式：
 
@@ -81,7 +81,7 @@ cd SiX
 
 > 稳定版本请切到对应的 Tag（如 `v0.1.0`）。
 
-## ⚙️ 配置你的项目
+## 配置你的项目
 
 > ⚠️ 引擎公开头文件依赖 `vendor/` 下的第三方库（glm / GLFW / glad / stb_image / json），
 > **只加 `src` 会直接报 `C1083: 找不到 glm/glm.hpp`**。
@@ -161,7 +161,7 @@ cmake -G "Visual Studio 18 2026" -A x64 ..
 cmake --build . --config Release
 ```
 
-## 🎮 编写测试代码
+## 编写测试代码
 
 ```cpp
 #include <SixEngine.h>   // 伞头已包含 EntryPoint.h，RunApplication() 直接可用
@@ -192,10 +192,10 @@ int main(int argc, char** argv) {
 
 > 完整的建场景 / 渲染 / 相机 / 输入示例见 [`Sandbox/`](Sandbox) 与 [`Editor/`](Editor) 两个工程。
 
-## 📄 License / 许可证
+## License / 许可证
 
 本项目采用 [Unlicense](LICENSE) —— 公有领域释放，可自由使用、修改、商用。
 
-## 📺 开发日志
+## 开发日志
 
-[SixEngine @ Bilibili](https://space.bilibili.com/3546939100498791)
+无...

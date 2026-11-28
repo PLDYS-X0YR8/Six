@@ -1,6 +1,11 @@
 #pragma once
 #include "spch.h"
-#include "../Component.h"
+#include "../../Component.h"
+// ★ SBodyID 定义在 PhysicsAPI.h 里, 本文件用到它(成员/存取器),
+//   必须自己 include —— 不能靠别的头的 include 顺序侥幸拿到。
+//   (之前只有 SixEngine.h 这条链是通的: Physics.h 在 RigidBody.h 之前;
+//    Eng_Registry.cpp 这个 TU 第一个 include 的就是 RigidBody.h -> 直接 C2061)
+#include "Core/Physics/PhysicsAPI.h"
 #include <glm/glm.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -9,30 +14,22 @@ namespace Six {
 	class SIXAPI SRigidBody : public SComponent {
 		SIX_COMPONENT(SRigidBody)
 	public:
-		glm::vec3 size{ 1.f, 1.f, 1.f };
 		float mass = 1.f;
 		bool isStatic = false;
-		// 接触摩擦系数(Bullet 默认 0.5)。
-		// ★ 摩擦会吃掉自转: 刚体落到桌面上以后, 4 个接触点的摩擦约束
-		//   产生反向力矩, 一步就把绕接触法线的角速度清零。
-		//   想让"期望角速度"在落地后还能维持, 把这个值调低(比如 0)。
 		float friction = 0.5f;
-
-		// ★ 运动意图(注意: 不是 transform!)
-		//   上层程序/组件只表达"我希望它怎么动", 物理系统每帧把这些写进物理世界,
-		//   之后真正怎么动由物理去积分, 结果再以【增量】回到 transform 上。
-		//   —— 程序不再直接抢 transform, 也就不会再和物理打架。
-		//   (以前 YSpin 每帧直接 t->Rotate(...), 结果被物理每帧写回擦掉, 自转根本不生效)
 		glm::vec3 angularVelocity{ 0.f };   // 期望角速度(rad/s)
 		glm::vec3 linearVelocity{ 0.f };    // 期望线速度(m/s)
 		// 线速度默认不接管, 交给重力; 置 true 才会每帧写进物理世界
 		// (每帧无条件写会把重力产生的速度清零, 物体会永远掉不下去)
 		bool driveLinearVelocity = false;
 		SRigidBody() = default;
-		SRigidBody(const glm::vec3& s, float m, bool isS) : size(s), mass(m), isStatic(isS) {}
+		SRigidBody(SColliderID coll, float m, bool isS) : m_collider(coll),mass(m), isStatic(isS) {}
 		void SetID(SBodyID id) { m_id = id; }
+		void SetCollider(SColliderID id) { m_collider = id; }
 		SBodyID GetID() const { return m_id; }
 		SBodyID GetID() { return m_id; }
+		SColliderID GetCollider() const { return m_collider; }
+		SColliderID GetCollider() { return m_collider; }
 
 		// ★ 脏检查: 判断 transform 是不是"被外部改过"
 		//   物理每帧以【增量】的形式改 transform, 同时把改完的值记到
@@ -66,8 +63,23 @@ namespace Six {
 		}
 	private:
 		SBodyID m_id = 0;
+		SColliderID m_collider = 0;
 		glm::vec3 m_syncedPos{ 0.f };
 		glm::quat m_syncedRot{ 1.f, 0.f, 0.f, 0.f };
 		bool m_synced = false;
 	};
+	// ★ 反射注册 —— Inspector 要显示全部 C/P/S
+	//   注意: m_id/m_syncedPos/m_syncedRot/m_synced 是【私有】的脏检查基准,
+	//   暴露出来用户一改就破坏"外部改动识别", 所以不注册。
+	REGISTER_CLASS_CREATABLE(SRigidBody)
+	inline bool _reg_SRigidBody = []() {
+		REGISTER_PROPERTY(SRigidBody, mass, SReflectionType::UFloat)
+		REGISTER_PROPERTY(SRigidBody, isStatic, SReflectionType::Bool)
+		REGISTER_PROPERTY(SRigidBody, friction, SReflectionType::Float)
+		// ★ 运动意图(不是当前速度): 物理系统每帧把这些写进物理世界
+		REGISTER_PROPERTY(SRigidBody, angularVelocity, SReflectionType::Vec3)
+		REGISTER_PROPERTY(SRigidBody, linearVelocity, SReflectionType::Vec3)
+		REGISTER_PROPERTY(SRigidBody, driveLinearVelocity, SReflectionType::Bool)
+		return true;
+	}();
 }

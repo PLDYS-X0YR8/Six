@@ -1,5 +1,6 @@
 #pragma once
 #include "spch.h"
+#include "../Reflection.h"
 
 namespace Six {
     // 单例 typeid registry 在 Engine.dll 里 — 跨 DLL 调用拿到一致 id
