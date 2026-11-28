@@ -23,6 +23,7 @@ void PlayerController::Update() {
 	}
 	if (M_INPUT.IsKeyDown(Six::SKeyCodes::SKEY_ESCAPE)) {
 		M_INPUT.SetRuntimeActive(false);
+		Six::SUtils::BeepSound(800);
 	}
 	if (!M_INPUT.IsRuntimeActive()) return;
 	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureKeyboard) return;

@@ -40,6 +40,7 @@
 #include "Core/Project/Project.h"
 #include "Core/Project/ProjectConfig.h"
 #include "Core/Defines/AllDefines.h"
+#include "Core/Utils.h"
 
 #ifndef SIX_NO_WRAPPER
 	#define M_INPUT  Six::SInput::Get()

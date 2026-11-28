@@ -49,6 +49,7 @@
     <ClCompile Include="src\Core\Scene\TypeRegistry.cpp" />
     <ClCompile Include="src\Core\Scene\ECS\Eng_Registry.cpp" />
     <ClCompile Include="src\Core\Reflection.cpp" />
+    <ClCompile Include="src\Core\Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\Assets\AssetsManager.h" />
@@ -117,6 +118,7 @@
     <ClInclude Include="src\Core\Reflection.h" />
     <ClInclude Include="src\Core\Physics\Collider.h" />
     <ClInclude Include="src\Core\Physics\PhysicsMaterial.h" />
+    <ClInclude Include="src\Core\Utils.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="assets\DefaultAO.png" />
