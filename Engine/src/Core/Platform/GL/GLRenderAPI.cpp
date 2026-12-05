@@ -25,4 +25,19 @@ namespace Six {
 	void S_GLRenderAPI::Clear() {
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	}
+	void S_GLRenderAPI::SetRenderMode(SRenderMode mode)
+	{
+		switch (mode) {
+		case SRenderMode::Solid:
+			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+			break;
+		case SRenderMode::Wireframe:
+			glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+			glLineWidth(1.0f); // 可选：设置线宽
+			break;
+		case SRenderMode::Points:
+			glPolygonMode(GL_FRONT_AND_BACK, GL_POINT);
+			break;
+		}
+	}
 }

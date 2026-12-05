@@ -25,6 +25,10 @@
                         "ground": [ 0.1, 0.09, 0.08 ],
                         "intensity": 3.0
                     }
+                },
+                {
+                    "type": "SAudioSystem",
+                    "attr": {}
                 }
             ],
             "children": [
@@ -130,6 +134,18 @@
                                 "dir": [ 0.485, 0.776, 0.485 ],
                                 "color": [ 1.0, 1.0, 1.0 ],
                                 "intensity": 3.0
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Sound",
+                    "entityType": "Entity",
+                    "components": [
+                        {
+                            "type": "SAudioSource",
+                            "attr": {
+                                "path": "//jiangjieshi.sixasset.json"
                             }
                         }
                     ]

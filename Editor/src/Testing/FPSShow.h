@@ -13,7 +13,7 @@ private:
 
 // ★ 反射注册(同 YSpin: 进 Engine.dll 那份全局反射表)
 //   FPSPrint 没有可编辑字段, 只登记类型
-REGISTER_CLASS_CREATABLE(FPSPrint)
+SIX_REGISTER_CLASS_CREATABLE(FPSPrint)
 inline bool _reg_FPSPrint = []() {
 	return true;
 }();

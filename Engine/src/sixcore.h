@@ -19,3 +19,5 @@
 #else
 	#error "We don't support this platform exporter" 
 #endif
+#define SFORMAT(...) std::format(__VA_ARGS__)
+#define SFORMATCHR(...) std::format(__VA_ARGS__).c_str()

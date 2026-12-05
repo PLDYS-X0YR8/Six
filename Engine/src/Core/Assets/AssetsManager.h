@@ -12,6 +12,7 @@ namespace Six {
 		SceneTree,
 		Config,
 		Json,
+		Audio,
 		Unknown
 	};
 	SIXAPI const char* SAssetsTypeName(SAssetsType type);

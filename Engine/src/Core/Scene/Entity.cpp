@@ -16,8 +16,7 @@ namespace Six {
 			});
 
 		if (it != m_components.end()) {
-			// 1. 如果组件有特定的销毁逻辑，先手动调用
-			// (*it)->OnDestroy();
+			(*it)->OnDestroy();
 
 			// 2. 从容器中移除。unique_ptr 离开容器时，会自动 delete 底层内存
 			m_components.erase(it);
@@ -34,7 +33,7 @@ namespace Six {
 
 		if (it != m_systems.end()) {
 			// 1. 如果组件有特定的销毁逻辑，先手动调用
-			// (*it)->OnDestroy();
+			 (*it)->OnDestroy();
 
 			// 2. 从容器中移除。unique_ptr 离开容器时，会自动 delete 底层内存
 			m_systems.erase(it);
@@ -50,7 +49,7 @@ namespace Six {
 
 		if (it != m_programs.end()) {
 			// 1. 如果组件有特定的销毁逻辑，先手动调用
-			// (*it)->OnDestroy();
+			 (*it)->OnDestroy();
 
 			// 2. 从容器中移除。unique_ptr 离开容器时，会自动 delete 底层内存
 			m_programs.erase(it);

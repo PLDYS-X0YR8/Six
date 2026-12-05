@@ -12,5 +12,7 @@ namespace SixEditor {
 		const char* GetTitle() override { return "Hierarchy"; }
 	private:
 		void DrawEntityTree(Six::SEntity* scn,Six::SEntity* ent);
+		char m_renameBuffer[128] = { 0 }; // 用于接收输入文字的缓冲区
+		bool m_focusNextFrame = false;
 	};
 }

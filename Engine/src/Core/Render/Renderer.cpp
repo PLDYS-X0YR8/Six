@@ -32,10 +32,10 @@ namespace Six {
             glViewport(0, 0, d.width, d.height);
         }
         m_renderApi->Clear();
+        m_drawCalls = 0;
         for (auto& command : m_commands) {
             if (!command.material || !command.mesh) continue;
             command.material->Bind();
-            command.material->shader->SetUniform("uTransform", command.transform);
             command.material->shader->SetUniform("uProjection", cinfo.projection);
             command.material->shader->SetUniform("uView", cinfo.view);
             command.material->shader->SetUniform("uDLightCount", (int)linfo.dirLights.size());
@@ -45,8 +45,16 @@ namespace Six {
                 command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].intensity", linfo.dirLights[i]->intensity);
                 command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].color", linfo.dirLights[i]->color);
             }
+            // ★ 实例化: 单体就是 count=1 的批次, 引擎统一走 glDrawElementsInstanced
+            //   ★ 用 data()+offset 而不是 &m_instanceData[offset]:
+            //     vector 连续, data()+offset 才是 n 个 mat4 的连续起点。
+            const int n = command.instanceCount > 0 ? command.instanceCount : 1;
+            if (command.instanceOffset < 0 ||
+                (size_t)command.instanceOffset + n > m_instanceData.size()) continue;
+            command.mesh->BindInstances(m_instanceData.data() + command.instanceOffset, n);
             command.mesh->Bind();
-            command.mesh->Draw();
+            command.mesh->Draw(n);
+            ++m_drawCalls;
         }
         // Draw 不清 m_commands — 让后续 DrawTo 清(避免双画丢失)
     }
@@ -72,11 +80,11 @@ namespace Six {
         }
 
         m_renderApi->Clear();
+        m_drawCalls = 0;
 
         for (auto& command : m_commands) {
             if (!command.material || !command.mesh) continue;
             command.material->Bind();
-            command.material->shader->SetUniform("uTransform", command.transform);
             command.material->shader->SetUniform("uProjection", proj);
             command.material->shader->SetUniform("uView", cam.view);
             command.material->shader->SetUniform("uDLightCount", (int)light.dirLights.size());
@@ -86,12 +94,21 @@ namespace Six {
                 command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].intensity", light.dirLights[i]->intensity);
                 command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].color", light.dirLights[i]->color);
             }
+            // ★ 实例化: 单体就是 count=1 的批次, 引擎统一走 glDrawElementsInstanced
+            //   ★ 用 data()+offset 而不是 &m_instanceData[offset]:
+            //     vector 连续, data()+offset 才是 n 个 mat4 的连续起点。
+            const int n = command.instanceCount > 0 ? command.instanceCount : 1;
+            if (command.instanceOffset < 0 ||
+                (size_t)command.instanceOffset + n > m_instanceData.size()) continue;
+            command.mesh->BindInstances(m_instanceData.data() + command.instanceOffset, n);
             command.mesh->Bind();
-            command.mesh->Draw();
+            command.mesh->Draw(n);
+            ++m_drawCalls;
         }
 
         if (vp) vp->UnbindViewport();
         m_commands.clear();
+        m_instanceData.clear();
     }
 
     void SRenderer::ClearDefaultFrameBuffer() {
@@ -194,11 +211,30 @@ void main() {
         glUseProgram(0);
     }
 
-    void SRenderer::Submit(SRenderCommand& command)
+    void SRenderer::Submit(SMesh* mesh, SMaterial* material, const glm::mat4* matrices, int count)
     {
-        m_commands.push_back(command);
+        SRenderCommand cmd;
+        cmd.mesh = mesh;
+        cmd.material = material;
+        cmd.instanceOffset = (int)m_instanceData.size();
+        if (matrices && count > 0)
+        {
+            m_instanceData.insert(m_instanceData.end(), matrices, matrices + count);
+            cmd.instanceCount = count;
+        }
+        else
+        {
+            // 兜底: 至少塞一个实例, 免得 instanceCount=0 什么都不画
+            m_instanceData.push_back(glm::mat4(1.f));
+            cmd.instanceCount = 1;
+        }
+        m_commands.push_back(cmd);
     }
 
     void SRenderer::Shutdown() {
+    }
+    void SRenderer::SetRenderMode(SRenderAPI::SRenderMode mode)
+    {
+        if (m_renderApi) m_renderApi->SetRenderMode(mode);
     }
 }

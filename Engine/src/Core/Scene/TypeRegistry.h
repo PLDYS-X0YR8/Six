@@ -37,7 +37,12 @@ namespace Six {
         const SComponentTypeDesc* FindComponentType(const std::string& name);
         const SProgramTypeDesc* FindProgramType(const std::string& name);
         const SSystemTypeDesc* FindSystemType(const std::string& name);
-
+		std::unordered_map<std::string, SComponentTypeDesc> GetAllComponentTypes() const { return m_ComponentTypes; }
+		std::unordered_map<std::string, SProgramTypeDesc> GetAllProgramTypes() const { return m_ProgramTypes; }
+		std::unordered_map<std::string, SSystemTypeDesc> GetAllSystemTypes() const { return m_SystemTypes; }
+		std::unordered_map<std::string, SComponentTypeDesc> GetAllComponentTypes() { return m_ComponentTypes; }
+		std::unordered_map<std::string, SProgramTypeDesc> GetAllProgramTypes() { return m_ProgramTypes; }
+		std::unordered_map<std::string, SSystemTypeDesc> GetAllSystemTypes() { return m_SystemTypes; }
     private:
 		std::unordered_map<std::string, SComponentTypeDesc> m_ComponentTypes;
 		std::unordered_map<std::string, SProgramTypeDesc>   m_ProgramTypes;

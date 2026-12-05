@@ -20,6 +20,13 @@ namespace Six {
 		virtual void MeshSetup() override;
 		virtual void Bind() const override;
 		virtual void Unbind() const override;
-		virtual void Draw() const override;
+		virtual void Draw(int instanceCount = 1) const override;
+		virtual void BindInstances(const glm::mat4* matrices, int count) override;
+	private:
+		// ★ 实例矩阵 VBO: 每个 mesh 一个。
+		//   MeshSetup 里把它绑到 VAO 的 location 3-6 并设 divisor=1,
+		//   之后每帧只要往这个 buffer 里塞矩阵就行(见 BindInstances)。
+		unsigned int m_instanceVBO = 0;
+		size_t m_instanceCapacity = 0;   // 已分配的字节数(只增不减, 避免每帧 realloc)
 	};
 }

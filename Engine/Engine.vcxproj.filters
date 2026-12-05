@@ -50,6 +50,10 @@
     <ClCompile Include="src\Core\Scene\ECS\Eng_Registry.cpp" />
     <ClCompile Include="src\Core\Reflection.cpp" />
     <ClCompile Include="src\Core\Utils.cpp" />
+    <ClCompile Include="src\Core\Audio\AudioManager.cpp" />
+    <ClCompile Include="src\Core\Audio\Audio.cpp" />
+    <ClCompile Include="src\Core\Scene\ECS\system\AudioSystem.cpp" />
+    <ClCompile Include="src\Core\Log.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Core\Assets\AssetsManager.h" />
@@ -92,6 +96,7 @@
     <ClInclude Include="src\Core\Scene\ECS\component\Light.h" />
     <ClInclude Include="src\Core\Scene\ECS\system\ProcessClose.h" />
     <ClInclude Include="src\Core\Scene\ECS\component\RenderRes.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\RenderInstanceableTag.h" />
     <ClInclude Include="src\Core\Scene\ECS\system\RenderSystem.h" />
     <ClInclude Include="src\Core\Scene\Program.h" />
     <ClInclude Include="src\Core\Scene\System.h" />
@@ -119,6 +124,12 @@
     <ClInclude Include="src\Core\Physics\Collider.h" />
     <ClInclude Include="src\Core\Physics\PhysicsMaterial.h" />
     <ClInclude Include="src\Core\Utils.h" />
+    <ClInclude Include="src\Core\Audio\AudioManager.h" />
+    <ClInclude Include="src\Core\Audio\Audio.h" />
+    <ClInclude Include="src\Core\Scene\ECS\component\AudioSource.h" />
+    <ClInclude Include="src\Core\Scene\ECS\system\AudioSystem.h" />
+    <ClInclude Include="src\Core\Defines\SignalData.h" />
+    <ClInclude Include="src\Core\Dirty.h" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="assets\DefaultAO.png" />

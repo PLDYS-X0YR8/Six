@@ -1,6 +1,19 @@
 #include "Game.h"
 #include "MyProgram.h"   // 读 *.sixconf.json 的窗口参数
+#include "TeapotStress.h" // ★ 1000 个 teapot 的压力测试
 #include <random>
+
+// ★ 压力测试开关
+//   SIX_TEAPOT_STRESS_COUNT   = 0 -> 关掉, 回到原来的方形场景
+//                            > 0 -> 建 N 个 teapot
+//   SIX_TEAPOT_STRESS_PHYSICS = 1 -> 每个茶壶都挂刚体+碰撞体
+//                            (1000 个动态刚体 + CCD 会非常慢, 建议先试 100~200)
+#ifndef SIX_TEAPOT_STRESS_COUNT
+#define SIX_TEAPOT_STRESS_COUNT 1000
+#endif
+#ifndef SIX_TEAPOT_STRESS_PHYSICS
+#define SIX_TEAPOT_STRESS_PHYSICS 0
+#endif
 
 void Game::OnUpdate() {
     m_scene->Update();
@@ -53,6 +66,19 @@ bool Game::OnInit() {
         auto camcom = camera->CreateComponent<Six::SCamera>();
         camcom->is_main = true;
     }
+#if SIX_TEAPOT_STRESS_COUNT > 0
+	// ★ 压力测试: N 个 teapot 【共享同一份几何/材质】(只上传一次 GPU)
+	{
+		Six::STeapotStressOptions opt;
+		opt.count = SIX_TEAPOT_STRESS_COUNT;
+		opt.withPhysics = (SIX_TEAPOT_STRESS_PHYSICS != 0);
+		opt.spacing = 0.5f;
+		opt.teapotScale = 0.1f;
+		Six::BuildTeapotStress(m_scene, opt);
+		// 相机要退到网格外面才看得全
+		Six::SetupStressCamera(m_scene, opt);
+	}
+#else
 	std::mt19937 rng(static_cast<unsigned int>(std::random_device{}()));
 	std::uniform_real_distribution<float> distXY(-6.0f, 6.0f);
 	std::uniform_real_distribution<float> distZ(-12.0f, 0.0f);
@@ -67,7 +93,13 @@ bool Game::OnInit() {
 		transform->rotation = glm::radians(glm::vec3(distRot(rng), distRot(rng), distRot(rng)));
 		entity->CreateComponent<Six::SRenderRes>(mesh,mat);
 	}
+#endif
 	m_scene->CreateSystem<Six::SRenderSystem>();
+#if SIX_TEAPOT_STRESS_PHYSICS
+	// ★ Sandbox 默认【不建】物理系统, 没有 SPhysicsSystem 就没人 step Bullet,
+	//   刚体会永远静止。要跑物理压力测试必须显式建一个。
+	m_scene->CreateSystem<Six::SPhysicsSystem>();
+#endif
 	// ★ 环境光: 没有它 uAmbient.* 从来没被 SetUniform -> 默认全 0
 	//   -> 未受光的面是【纯黑】而不是环境光的灰。
 	m_scene->CreateSystem<Six::SEnvironment>()->SetIntensity(3);

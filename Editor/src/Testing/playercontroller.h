@@ -19,9 +19,9 @@ private:
 };
 
 // ★ 反射注册(同 YSpin: 进 Engine.dll 那份全局反射表)
-REGISTER_CLASS_CREATABLE(PlayerController)
+SIX_REGISTER_CLASS_CREATABLE(PlayerController)
 inline bool _reg_PlayerController = []() {
-	REGISTER_PROPERTY(PlayerController, speed, Six::SReflectionType::Float)
-	REGISTER_PROPERTY(PlayerController, sensitivity, Six::SReflectionType::Float)
+	SIX_REGISTER_PROPERTY(PlayerController, speed, Six::SReflectionType::Float)
+	SIX_REGISTER_PROPERTY(PlayerController, sensitivity, Six::SReflectionType::Float)
 	return true;
 }();

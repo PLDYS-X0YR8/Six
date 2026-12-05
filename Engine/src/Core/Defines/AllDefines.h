@@ -1,6 +1,7 @@
 #pragma once
 #include "KeyCodes.h"
 #include "MouseButtons.h"
+#include "SignalData.h"
 
 namespace Six{
 	enum class SButtonType { Keyboard, Mouse };

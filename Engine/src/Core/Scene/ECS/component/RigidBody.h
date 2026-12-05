@@ -71,15 +71,15 @@ namespace Six {
 	// ★ 反射注册 —— Inspector 要显示全部 C/P/S
 	//   注意: m_id/m_syncedPos/m_syncedRot/m_synced 是【私有】的脏检查基准,
 	//   暴露出来用户一改就破坏"外部改动识别", 所以不注册。
-	REGISTER_CLASS_CREATABLE(SRigidBody)
+	SIX_REGISTER_CLASS_CREATABLE(SRigidBody)
 	inline bool _reg_SRigidBody = []() {
-		REGISTER_PROPERTY(SRigidBody, mass, SReflectionType::UFloat)
-		REGISTER_PROPERTY(SRigidBody, isStatic, SReflectionType::Bool)
-		REGISTER_PROPERTY(SRigidBody, friction, SReflectionType::Float)
+		SIX_REGISTER_PROPERTY(SRigidBody, mass, SReflectionType::UFloat)
+		SIX_REGISTER_PROPERTY(SRigidBody, isStatic, SReflectionType::Bool)
+		SIX_REGISTER_PROPERTY(SRigidBody, friction, SReflectionType::Float)
 		// ★ 运动意图(不是当前速度): 物理系统每帧把这些写进物理世界
-		REGISTER_PROPERTY(SRigidBody, angularVelocity, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SRigidBody, linearVelocity, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SRigidBody, driveLinearVelocity, SReflectionType::Bool)
+		SIX_REGISTER_PROPERTY(SRigidBody, angularVelocity, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SRigidBody, linearVelocity, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SRigidBody, driveLinearVelocity, SReflectionType::Bool)
 		return true;
 	}();
 }

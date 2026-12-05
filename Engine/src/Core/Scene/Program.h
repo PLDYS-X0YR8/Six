@@ -1,6 +1,6 @@
 #pragma once
 #include "spch.h"
-// ★ Program 的派生类要用 REGISTER_CLASS 注册, 必须能看到反射宏/类型
+// ★ Program 的派生类要用 SIX_REGISTER_CLASS 注册, 必须能看到反射宏/类型
 #include "../Reflection.h"
 // ★ 继承 SEventTarget, 需要事件总线接口的完整定义
 #include "../Event/EventBus.h"
@@ -25,6 +25,8 @@ namespace Six{
 		virtual bool Init() = 0;
 		virtual void Update() = 0;
 		virtual void End() = 0;
+		virtual void OnDestroy() {}
+		virtual void OnAdd() {}
 		// ★ 事件入口(SEventTarget 接口): 默认什么都不做。
 		//   派生类按需重写, 用 SEventDispatcher 做类型安全的分发。
 		void OnEvent(SEvent& e) override {}

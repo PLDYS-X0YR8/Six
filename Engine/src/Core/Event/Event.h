@@ -211,5 +211,48 @@ namespace Six{
 		double m_ox;
 		double m_oy;
 	};
+	class SIXAPI SStringInfoEvent : public SEvent { //适合单纯传送字符串
+		SIX_EVENT(SStringInfoEvent)
+	public:
+		SStringInfoEvent(const std::string& info) : m_info(info) {}
+		std::string toString() const override {
+			return std::format("String Info: {}", m_info);
+		}
+		std::string GetInfo() const { return m_info; }
+		std::string GetInfo() { return m_info; }
+	private:
+		std::string m_info;
+	};
+	template <typename T>
+	class SStructInfoEvent : public SEvent { //适合发送结构化数据
+		SIX_EVENT(SStructInfoEvent<T>)
+	public:
+		SStructInfoEvent(const T& info) : m_info(info) {}
+
+		std::string toString() const override {
+			return "Struct Info Event (Type: " + std::string(typeid(T).name()) + ")";
+		}
+		const T& GetInfo() const { return m_info; }
+		T& GetInfo() { return m_info; }
+
+	private:
+		T m_info;
+	};
+	class SIXAPI SSignalEvent : public SEvent { //适合通知某系统,发送信号
+		SIX_EVENT(SSignalEvent)
+	public:
+		SSignalEvent(int info,void* sender) : data(info), from(sender) {}
+		std::string toString() const override {
+			return std::format("Signal Info");
+		}
+		int GetInfo() const { return data; }
+		int GetInfo() { return data; }
+		template <typename T>
+		T* GetSender() { return (T*)from; }
+		void* GetSender() { return from; }
+	private:
+		int data;
+		void* from = nullptr;
+	};
 }
 

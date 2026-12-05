@@ -5,6 +5,7 @@
 #include <iostream>
 #include <format>
 #include <random>
+#include <Core/Render/MeshLoader.h>
 
 namespace SixEditor {
 
@@ -25,6 +26,47 @@ namespace SixEditor {
             std::cerr << "[Editor] 场景树建实体树失败" << std::endl;
             return false;
         }
+        // ★ scale 0.45 -> 茶壶 2.9m 宽 / 1.4m 高。
+        //   ★ 之前用 0.1(0.64m 宽): 相机在 30m 外就只剩 13px,
+        //     白 albedo + 阳光 intensity 3 直接糊成白团, 而且是亚像素 -> 一闪一闪。
+        auto teapotMesh = Six::SMeshLoader::Load(Six::SPath("#Mesh/teapot.obj"), false, 0.3f);
+        auto teapotMat  = Six::SMaterial::MakeDefault();
+        if (!teapotMesh || !teapotMat) {
+            std::cerr << "[Editor] 1000 teapot 压力测试资源加载失败"
+                << "(#Mesh/teapot.obj 或默认 shader)" << std::endl;
+            return false;
+        }
+        const int kGridSide = 32;
+        const float kSpacing = 2.2f;
+        const float kHalf = 0.5f * (kGridSide - 1) * kSpacing;
+        for (int i = 0;i < 1000;i++) {
+            auto entt = scene->CreateChild(std::format("Testing #{}", i));
+            auto trans = entt->CreateComponent<Six::STransform>();
+            const int gx = i % kGridSide;
+            const int gz = i / kGridSide;
+            // ★ y=0: 不挂刚体 -> 不会掉下来, 必须放在地面上, 不然飘在相机上方
+            trans->position = { (gx * kSpacing) - kHalf, 0.f, (gz * kSpacing) - kHalf };
+            // ★ 压力测试本体: 挂渲染资源 -> 每个实体一次 draw call
+            entt->CreateComponent<Six::SRenderRes>(teapotMesh, teapotMat);
+            // ★ 挂上实例化标记 -> RenderSystem 会把这 1000 个连续实体合成 1 批,
+            //   也就是 1 次 glDrawElementsInstanced, 而不是 1000 次。
+            entt->CreateComponent<Six::SRenderInstanceableTag>();
+        }
+        for (auto* child : scene->GetChildren()) {
+            if (child->GetName() != "Main Camera") continue;
+            auto* camTr = child->GetComponent<Six::STransform>();
+            if (camTr) {
+                //   站在网格外(z=58, 网格最远 z=46.5), 压低到 y=12 贴地平视:
+                //   近处茶壶 ~84px 清楚看得出是茶壶, 远处一路排到地平线。
+                //   俯角 11 度 -> 视线中心落在 z=-3.8(≈原点)。
+                camTr->position = glm::vec3(0.0f, 18.0f, 40.0f);
+                camTr->rotation = glm::radians(glm::vec3(-24.0f, 0.0f, 0.0f));
+            }
+            break;
+        }
+        // ★ 临时探针 System: 挂在 Scene 上, 用来验证 Inspector 的
+        //   Enum / Vector / Dict / Func 四种形态能不能正确画出来。验证完删掉。
+        scene->CreateSystem<SReflProbe>();
         AddSceneToRoot(scene);
         SetActiveScene(scene->GetName());
         m_panels["Game View"] = new SEGameView();
@@ -40,10 +82,13 @@ namespace SixEditor {
                 static_cast<SEGameView*>(m_panels["Game View"])->SetWindowed(false);
             }
         }
-        if (auto* renderSys = GetActiveScene()->GetSystem<Six::SRenderSystem>())
-            renderSys->SetViewport(static_cast<SEGameView*>(m_panels["Game View"])->GetViewport());
-        else
-            std::cerr << "[Editor] 场景里没有 SRenderSystem" << std::endl;
+        if (auto* rs = scene->GetSystem<Six::SRenderSystem>())
+        {
+            rs->SetViewport(static_cast<SEGameView*>(m_panels["Game View"])->GetViewport());
+        }
+        else {
+			SIXLOG(Six::SLogLevel::Warning, "Missing render system!", "Editor");
+        }
         Six::SApplication::OnInit();
 
         IMGUI_CHECKVERSION();
@@ -299,6 +344,22 @@ namespace SixEditor {
         for (auto& [n, p] : m_panels)
         {
             p = nullptr;
+        }
+    }
+
+    void SEditorApp::OnEvent(Six::SEvent& e)
+    {
+        if (e.is<Six::SSignalEvent>())
+        {
+            auto& signal = static_cast<Six::SSignalEvent&>(e);
+            if (signal.GetInfo() == SSIG_RenderSystemAdded)
+            {
+                auto* gameview = static_cast<SEGameView*>(m_panels["Game View"]);
+                if (gameview)
+                {
+                    signal.GetSender<Six::SRenderSystem>()->SetViewport(gameview->GetViewport());
+                }
+            }
         }
     }
 

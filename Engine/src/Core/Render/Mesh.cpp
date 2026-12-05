@@ -71,11 +71,6 @@ namespace Six {
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
-
-		// ---- 材质: 三级优先级 ----
-		//   1) generateMaterial=true -> 从模型自带材质参数生成纯色材质
-		//   2) 否则 material 字段非空    -> 用指定的材质资产
-		//   3) 都没有                   -> 引擎默认材质
 		const bool genMat = items->value("generateMaterial", false);
 		const std::string matRef = items->value("material", std::string());
 		// ★ merge=true 时整个模型合并成 1 个 SMesh -> 只能有 1 个材质

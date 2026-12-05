@@ -90,11 +90,11 @@ namespace Six {
 		}
 	};
 
-	REGISTER_CLASS_CREATABLE(STransform)
+	SIX_REGISTER_CLASS_CREATABLE(STransform)
 	inline bool _reg_STransform = []() {
-		REGISTER_PROPERTY(STransform, position, SReflectionType::Vec3)
-		REGISTER_PROPERTY(STransform, rotation, SReflectionType::Quat)
-		REGISTER_PROPERTY(STransform, scale, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(STransform, position, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(STransform, rotation, SReflectionType::Quat)
+		SIX_REGISTER_PROPERTY(STransform, scale, SReflectionType::Vec3)
 		return true;
 	}();
 }

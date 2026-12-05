@@ -119,6 +119,7 @@
   <ItemGroup>
     <ClInclude Include="Game.h" />
     <ClInclude Include="MyProgram.h" />
+    <ClInclude Include="TeapotStress.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

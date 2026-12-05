@@ -1,5 +1,6 @@
 #pragma once
 #include "spch.h"
+#include <glm/glm.hpp>
 #include "../Assets/AssetsManager.h"
 
 namespace Six {
@@ -39,7 +40,13 @@ namespace Six {
 		virtual void MeshSetup() = 0;
 		virtual void Bind() const = 0;
 		virtual void Unbind() const = 0;
-		virtual void Draw() const = 0;
+		// ★ 实例化绘制: 一次画 count 个实例。
+		//   引擎【统一】走 glDrawElementsInstanced —— 单体就是 count=1 的批次,
+		//   所以 shader 里只有 iTransform attribute, 没有 uTransform uniform 分支。
+		virtual void Draw(int instanceCount = 1) const = 0;
+		// ★ 上传本批次的实例矩阵(每个实例一个 mat4)并绑定到 instance VBO。
+		//   矩阵数据由调用方保证在本次 Draw 之前有效。
+		virtual void BindInstances(const glm::mat4* matrices, int count) = 0;
 	protected:
 		std::vector<float> m_vertices;
 		std::vector<uint32_t> m_indices;

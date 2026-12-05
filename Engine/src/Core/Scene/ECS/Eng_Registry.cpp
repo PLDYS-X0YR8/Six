@@ -7,10 +7,13 @@
 #include "component/Collider.h"
 #include "component/Light.h"
 #include "component/RenderRes.h"
+#include "component/RenderInstanceableTag.h"
+#include "component/AudioSource.h"
 #include "system/Environment.h"
 #include "system/PhysicsSystem.h"
 #include "system/RenderSystem.h"
 #include "system/ProcessClose.h"
+#include "system/AudioSystem.h"
 namespace Six {
     void Registry() {
         auto& reg = STypeRegistry::GetInstance();
@@ -66,6 +69,10 @@ namespace Six {
                 cam->farPlane = attr.value("farPlane", 1000.f);
                 cam->foSize = attr.value("fov/size", 60.f);
             });
+        // ★ 实例化标记组件(纯 tag, 没有可编辑字段)
+        reg.RegisterComponentType("SRenderInstanceableTag",
+            [](SEntity* e) -> SComponent* { return e->CreateComponent<SRenderInstanceableTag>(); },
+            [](void*, const Json&) {});
         reg.RegisterComponentType("SDirLight",
             [](SEntity* e) -> SComponent* { return e->CreateComponent<SDirLight>(); },
             [](void* obj, const Json& attr) {
@@ -73,6 +80,12 @@ namespace Six {
                 if (attr.contains("dir"))       l->dir = JsonToVec3(attr["dir"]);
                 if (attr.contains("color"))     l->color = JsonToVec3(attr["color"]);
                 if (attr.contains("intensity")) l->intensity = attr["intensity"].get<float>();
+            });
+        reg.RegisterComponentType("SAudioSource",
+            [](SEntity* e) -> SComponent* { return e->CreateComponent<SAudioSource>(); },
+            [](void* obj, const Json& attr) {
+                auto* l = static_cast<SAudioSource*>(obj);
+                if (attr.contains("path"))  l->source = SAssetsManager::GetInstance().LoadAsset(SPath((std::string)(attr["path"])));
             });
         // ---------------- Systems ----------------
         reg.RegisterSystemType("SRenderSystem",
@@ -89,5 +102,8 @@ namespace Six {
                 if (attr.contains("ground"))    env->SetGroundColor(JsonToVec3(attr["ground"]));
                 if (attr.contains("intensity")) env->SetIntensity(attr["intensity"].get<float>());
             });
+        reg.RegisterSystemType("SAudioSystem",
+            [](SEntity* e) -> SSystem* { return e->CreateSystem<SAudioSystem>(); },
+            [](void*, const Json&) {});
     }
 }

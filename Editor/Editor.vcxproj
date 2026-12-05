@@ -119,6 +119,7 @@
     <ClCompile Include="src\Testing\FPSShow.cpp" />
     <ClCompile Include="src\Testing\playercontroller.cpp" />
     <ClCompile Include="src\Testing\YSpin.cpp" />
+    <ClCompile Include="src\Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\EditorContext.h" />
@@ -134,6 +135,7 @@
     <ClInclude Include="src\Testing\FPSShow.h" />
     <ClInclude Include="src\Testing\playercontroller.h" />
     <ClInclude Include="src\Testing\YSpin.h" />
+    <ClInclude Include="src\Utils.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.dll">
@@ -142,6 +144,7 @@
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.pdb">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="assets\jiangjieshi.sixasset.json" />
     <None Include="assets\mat1.sixasset.json">
       <SubType>
       </SubType>

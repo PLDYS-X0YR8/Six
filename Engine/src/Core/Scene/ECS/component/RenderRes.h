@@ -26,15 +26,15 @@ namespace Six {
 		//   类内的 lambda 才有 private 访问权(命名空间作用域的 lambda 访问不到 private)。
 		//   m_mesh/m_mat 是 shared_ptr(非内联值), 走引用通道而不是 offset 通道。
 		static void RegisterReflection() {
-			REGISTER_PROPERTY_REF(SRenderRes, m_mesh, SReflectionType::Asset);
-			REGISTER_PROPERTY_REF(SRenderRes, m_mat, SReflectionType::Asset);
+			SIX_REGISTER_PROPERTY_REF_AS(SRenderRes, m_mesh, SReflectionType::Asset,mesh);
+			SIX_REGISTER_PROPERTY_REF_AS(SRenderRes, m_mat, SReflectionType::Asset,material);
 		}
 	private:
 		std::shared_ptr<SMesh> m_mesh;
 		std::shared_ptr<SMaterial> m_mat;
 	};
-	// ★ 没有默认构造 -> 只能用 REGISTER_CLASS(不生成"新建实例"工厂)
-	REGISTER_CLASS(SRenderRes)
+	// ★ 没有默认构造 -> 只能用 SIX_REGISTER_CLASS(不生成"新建实例"工厂)
+	SIX_REGISTER_CLASS(SRenderRes)
 	inline bool _reg_SRenderRes = []() {
 		SRenderRes::RegisterReflection();
 		return true;

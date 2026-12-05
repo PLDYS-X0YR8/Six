@@ -23,6 +23,7 @@ namespace SixEditor {
         bool OnInit() override;
         void OnUpdate() override;
         void OnShutdown() override;
+		void OnEvent(Six::SEvent& e) override;
         bool ShouldClose() override;
 
         // ★ 编辑器主窗口属于 Editor 环境 —— 它的键盘不驱动游戏逻辑

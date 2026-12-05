@@ -4,7 +4,7 @@
 #include "System.h"
 #include "Program.h"
 namespace Six {
-    enum class SEntityType {
+    enum class SEntityType:char {
         GameObject,
         Prefab,
         Scene //Only System (NO COMPONENTS)
@@ -21,7 +21,9 @@ namespace Six {
         bool IsEnable() const { return m_enable; }
         void MarkToDisable() { m_active = false; }
         void SetEnable(bool enabled) { m_enable = enabled; }
+        bool GetEnable() const { return m_enable; }
         const std::string& GetName() const { return m_name; }
+        void SetName(const std::string& name) { m_name = name; }
         template <typename T, typename... Args,
             typename = std::enable_if_t<std::is_base_of_v<SComponent, T>>>
         T* CreateComponent(Args&&... args) {
@@ -35,6 +37,7 @@ namespace Six {
             auto uPtr = std::make_unique<T>(std::forward<Args>(args)...);
             T* rawPtr = uPtr.get();
             rawPtr->m_owner = this;
+            rawPtr->OnAdd();
             m_components.push_back(std::move(uPtr));
             return rawPtr;
         }
@@ -85,6 +88,7 @@ namespace Six {
             auto uPtr = std::make_unique<T>();
             T* rawPtr = uPtr.get();
             rawPtr->m_owner = this;
+            rawPtr->OnAdd();
             m_systems.push_back(std::move(uPtr));
             return rawPtr;
         }
@@ -133,6 +137,7 @@ namespace Six {
             auto uPtr = std::make_unique<T>(std::forward<Args>(args)...);
             T* rawPtr = uPtr.get();
             rawPtr->m_owner = this;
+			rawPtr->OnAdd();
             m_programs.push_back(std::move(uPtr));
             return rawPtr;
         }

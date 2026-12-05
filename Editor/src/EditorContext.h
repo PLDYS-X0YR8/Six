@@ -2,6 +2,12 @@
 #include <SixEngine.h>
 
 namespace SixEditor {
+	enum class SEDialogType {
+		None,
+		Deleteing,
+		ClearScene,
+		ExitEditor
+	};
 	class SEContext {
 	public:
 		static SEContext& Get() {
@@ -9,6 +15,12 @@ namespace SixEditor {
 			return con;
 		}
 		Six::SEntity* selected = nullptr;
+		Six::SEntity* pendingDeleteETT = nullptr;
+		Six::SComponent* pendingDeleteComp = nullptr;
+		Six::SProgram* pendingDeleteProg = nullptr;
+		Six::SSystem* pendingDeleteSys = nullptr;
+		Six::SEntity* renameing = nullptr;
+		SEDialogType currentDialog = SEDialogType::None;
 	private:
 		SEContext() = default;
 		~SEContext() = default;

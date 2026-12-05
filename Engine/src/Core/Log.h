@@ -20,6 +20,7 @@ namespace Six {
 		std::string time;
 		int line;
 	};
+	extern SIXAPI std::vector<SLogMessage> g_GlobalLogMessages;
 	class SLogger{
 	public:
 		SLogLevel m_filterLevel = SLogLevel::Debug;
@@ -35,8 +36,6 @@ namespace Six {
 		//   派生类(SELogWin)的默认构造函数要调用基类构造,
 		//   private 的话派生类同样调不到 -> C2280 "尝试引用已删除的函数"
 		SLogger() = default;
-	protected:
-		std::vector<SLogMessage> m_messages;
 	};
 
 	SLogger* CreateLogger();
@@ -47,9 +46,7 @@ namespace Six {
 	//     (E1735 / C3493); 而且宏展开成 Send(...) 还隐式依赖 this, 在 lambda 里同样炸。
 	//   content 要能转成 std::string —— glm::vec3 这种得调用方自己先转。
 	inline void Log(SLogLevel level, const std::string& content, const std::string& category, const char* file, int line) {
-		if (SLogger* logger = SGetLogger()) {
-			logger->Send(SLogMessage{ level, content, category, file, STimer::GetNowTime().toStringTime(), line });
-		}
+		g_GlobalLogMessages.push_back({ level, content, category, file,SGetTimer()->GetNowTime().toStringTime(), line});
 	}
 }
 

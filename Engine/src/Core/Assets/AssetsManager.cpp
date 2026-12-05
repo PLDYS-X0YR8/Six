@@ -14,6 +14,7 @@ namespace Six {
 		case SAssetsType::SceneTree: return "SceneTree";
 		case SAssetsType::Config:    return "Config";
 		case SAssetsType::Json:      return "Json";
+		case SAssetsType::Audio:     return "Audio";
 		case SAssetsType::Unknown:   break;
 		}
 		return "Unknown";
@@ -28,6 +29,7 @@ namespace Six {
 		if (name == "SceneTree") return SAssetsType::SceneTree;
 		if (name == "Config")    return SAssetsType::Config;
 		if (name == "Json")      return SAssetsType::Json;
+		if (name == "Audio")      return SAssetsType::Audio;
 		return SAssetsType::Unknown;
 	}
 

@@ -63,8 +63,8 @@ namespace SixEditor {
 
 					// 表头（可选，但建议加）
 					ImGui::TableHeadersRow();
-					for (int i = 0; i < (int)m_messages.size(); ++i) {
-						const auto& msg = m_messages[i];
+					for (int i = 0; i < Six::g_GlobalLogMessages.size(); ++i) {
+						const auto& msg = Six::g_GlobalLogMessages[i];
 						if (!filter.empty()) {
 							if (filter[0] == '@') {
 								if (msg.category.find(filter.substr(1)) == std::string::npos) {
@@ -160,15 +160,15 @@ namespace SixEditor {
 	}
 
 	void SELogWin::Clear() {
-		m_messages.clear();
+		Six::g_GlobalLogMessages.clear();
 	}
 
 	void SELogWin::Send(Six::SLogLevel level, const std::string& content, const std::string& category, const std::string& filename, const std::string& time, int line) {
 		Six::SLogMessage message{ level, content, category, filename, time, line };
-		m_messages.push_back(message);
+		Six::g_GlobalLogMessages.push_back(message);
 	}
 
 	void  SELogWin::Send(Six::SLogMessage message) {
-		m_messages.push_back(message);
+		Six::g_GlobalLogMessages.push_back(message);
 	}
 }

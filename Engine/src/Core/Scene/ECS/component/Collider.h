@@ -37,11 +37,11 @@ namespace Six {
 		}
 	};
 	// ★ 反射注册 —— Inspector 要显示, 场景 json 要能反序列化
-	REGISTER_CLASS_CREATABLE(SBoxCollider)
+	SIX_REGISTER_CLASS_CREATABLE(SBoxCollider)
 	inline bool _reg_SBoxCollider = []() {
-		REGISTER_PROPERTY(SBoxCollider, halfExtents, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SBoxCollider, origin, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SBoxCollider, is_trigger, SReflectionType::Bool)
+		SIX_REGISTER_PROPERTY(SBoxCollider, halfExtents, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SBoxCollider, origin, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SBoxCollider, is_trigger, SReflectionType::Bool)
 		return true;
 	}();
 
@@ -56,11 +56,11 @@ namespace Six {
 			is_trigger = isT;
 		}
 	};
-	REGISTER_CLASS_CREATABLE(SSphereCollider)
+	SIX_REGISTER_CLASS_CREATABLE(SSphereCollider)
 	inline bool _reg_SSphereCollider = []() {
-		REGISTER_PROPERTY(SSphereCollider, radius, SReflectionType::Float)
-		REGISTER_PROPERTY(SSphereCollider, origin, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SSphereCollider, is_trigger, SReflectionType::Bool)
+		SIX_REGISTER_PROPERTY(SSphereCollider, radius, SReflectionType::Float)
+		SIX_REGISTER_PROPERTY(SSphereCollider, origin, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SSphereCollider, is_trigger, SReflectionType::Bool)
 		return true;
 	}();
 
@@ -80,12 +80,12 @@ namespace Six {
 			is_trigger = isT;
 		}
 	};
-	REGISTER_CLASS_CREATABLE(SCapsuleCollider)
+	SIX_REGISTER_CLASS_CREATABLE(SCapsuleCollider)
 	inline bool _reg_SCapsuleCollider = []() {
-		REGISTER_PROPERTY(SCapsuleCollider, radius, SReflectionType::Float)
-		REGISTER_PROPERTY(SCapsuleCollider, height, SReflectionType::Float)
-		REGISTER_PROPERTY(SCapsuleCollider, origin, SReflectionType::Vec3)
-		REGISTER_PROPERTY(SCapsuleCollider, is_trigger, SReflectionType::Bool)
+		SIX_REGISTER_PROPERTY(SCapsuleCollider, radius, SReflectionType::Float)
+		SIX_REGISTER_PROPERTY(SCapsuleCollider, height, SReflectionType::Float)
+		SIX_REGISTER_PROPERTY(SCapsuleCollider, origin, SReflectionType::Vec3)
+		SIX_REGISTER_PROPERTY(SCapsuleCollider, is_trigger, SReflectionType::Bool)
 		return true;
 	}();
 }

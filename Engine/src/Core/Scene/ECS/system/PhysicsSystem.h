@@ -18,5 +18,5 @@ namespace Six {
 		virtual void End() override;
 	};
 	// ★ System 是场景级唯一的 -> 不生成"新建实例"工厂
-	REGISTER_CLASS(SPhysicsSystem)
+	SIX_REGISTER_CLASS(SPhysicsSystem)
 }

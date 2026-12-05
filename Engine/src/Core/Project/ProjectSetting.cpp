@@ -6,6 +6,7 @@
 #include "Core/Render/graphicObj/Material.h"
 #include "Core/Assets/Model.h"
 #include "Core/Scene/SceneTree.h"
+#include "Core/Audio/Audio.h"
 #include <algorithm>
 #include <iostream>
 
@@ -160,6 +161,9 @@ namespace Six {
 		});
 		mgr.RegisterCreator(Six::SAssetsType::SceneTree, []() -> std::shared_ptr<Six::SAsset> {
 			return Six::SSceneTree::Create();
+			});
+		mgr.RegisterCreator(Six::SAssetsType::Audio, []() -> std::shared_ptr<Six::SAsset> {
+			return Six::SAudioRes::Create();
 			});
 
 		const auto dir = m_impl->assetsPath.ToPath();

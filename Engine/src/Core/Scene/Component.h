@@ -1,6 +1,7 @@
 #pragma once
 #include "spch.h"
 #include "../Reflection.h"
+#include "../Dirty.h"
 
 namespace Six {
     // 单例 typeid registry 在 Engine.dll 里 — 跨 DLL 调用拿到一致 id
@@ -36,6 +37,11 @@ namespace Six {
 		virtual std::string GetName() = 0;
 		virtual SEntity* GetOwner() const { return m_owner; }
 		virtual SEntity* GetOwner() { return m_owner; }
+		// ★ 组件销毁钩子 —— SEntity::DeleteComponent 在 erase 之前会调它。
+		//   组件要释放【外部】资源(音频句柄、物理 body id...)就在这里做;
+		//   组件自己的成员由 unique_ptr 析构, 不用管。
+		virtual void OnDestroy() {}
+		virtual void OnAdd(){}
 	protected:
 		SEntity* m_owner = nullptr;
 		friend class SEntity;
