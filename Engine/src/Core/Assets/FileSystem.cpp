@@ -68,7 +68,7 @@ namespace Six {
         const auto exeDir = exePath.parent_path();
         if (exeDir.empty()) return {};
         // exe 名(不含扩展名): "Sandbox.exe" -> "Sandbox"
-        const std::string exeStem = exePath.stem().string();
+        const std::string exeStem = SPathToUtf8(exePath.stem());
 
         // 第 1 轮: 同名优先(必须扫完整条链, 否则 exe 输出目录里
         //   一个无关的 *.sixproj.json 就会把绑定抢走)
@@ -90,7 +90,7 @@ namespace Six {
                 for (std::filesystem::directory_iterator it(dir, ec);
                      !ec && it != std::filesystem::directory_iterator();
                      it.increment(ec)) {
-                    if (it->path().filename().string().ends_with(".sixproj.json")) return dir;
+                    if (SPathToUtf8(it->path().filename()).ends_with(".sixproj.json")) return dir;
                 }
                 if (dir == dir.parent_path()) break;
                 dir = dir.parent_path();
@@ -105,26 +105,78 @@ namespace Six {
         return root;
     }
 
+    // ============================================================
+    //  ★ 路径编码转换(约定见 FileSystem.h 顶部)
+    // ============================================================
+    SIXAPI std::wstring SPathToWide(const std::string& utf8) {
+    #if defined(_WIN32)
+    if (utf8.empty()) return {};
+    const int need = ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), (int)utf8.size(), nullptr, 0);
+    if (need <= 0) return {};
+    std::wstring w((size_t)need, L'\0');
+    ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), (int)utf8.size(), w.data(), need);
+    return w;
+    #else
+    // POSIX: 窄路径本来就是字节, 宽串只在 miniaudio 的 _w 接口里用得到
+    std::wstring_convert<std::codecvt_utf8<wchar_t>> conv;
+    return conv.from_bytes(utf8);
+    #endif
+    }
+
+    SIXAPI std::filesystem::path SPathFromUtf8(const std::string& utf8) {
+    #if defined(_WIN32)
+    const std::wstring w = SPathToWide(utf8);
+    // 转换失败就退回原串(至少不会像 std::filesystem::path(窄串) 那样崩)
+    if (w.empty() && !utf8.empty()) return std::filesystem::path(utf8);
+    return std::filesystem::path(w);
+    #else
+    return std::filesystem::path(utf8);
+    #endif
+    }
+
+    SIXAPI std::string SPathToUtf8(const std::filesystem::path& p) {
+    #if defined(_WIN32)
+    const std::wstring w = p.wstring();
+    if (w.empty()) return {};
+    const int need = ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    if (need <= 0) return p.string();
+    std::string s((size_t)need, '\0');
+    ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), s.data(), need, nullptr, nullptr);
+    return s;
+    #else
+    return p.string();
+    #endif
+    }
+
+    SIXAPI std::string SPathToAnsi(const std::string& utf8) {
+    #if defined(_WIN32)
+    const std::wstring w = SPathToWide(utf8);
+    if (w.empty()) return utf8;
+    const int need = ::WideCharToMultiByte(CP_ACP, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    if (need <= 0) return utf8;
+    std::string s((size_t)need, '\0');
+    ::WideCharToMultiByte(CP_ACP, 0, w.c_str(), (int)w.size(), s.data(), need, nullptr, nullptr);
+    return s;
+    #else
+    return utf8;
+    #endif
+    }
+
     SIXAPI std::filesystem::path SResolvePath(const std::string& raw) {
         if (raw.empty()) return {};
-        const std::filesystem::path p(raw);
+        const std::filesystem::path p = SPathFromUtf8(raw);
 
         // 内置资源前缀 #xxx
         if (raw[0] == '#') {
-            return RawEngineDllDir() / "builtins" / raw.substr(1);
+            return RawEngineDllDir() / "builtins" / SPathFromUtf8(raw.substr(1));
         }
 
         const auto projectRoot = SGetProjectRoot();
         const auto fallback = RawExecutableDir();
         const auto base = projectRoot.empty() ? fallback : projectRoot;
 
-        // 项目虚拟路径前缀 //xxx -> 项目资源根 <项目根>/assets/xxx
-        // ★ 基准是"项目资源目录"(assets), 不是项目根:
-        //   所以 Editor/assets/mat1.sixasset.json 里写 "//shader1.sixasset.json"
-        //   指的是 Editor/assets/shader1.sixasset.json。
-        // ★ 不会递归: SGetAssetDir() 内部拿到的是绝对路径, 走的是上面的 is_absolute 分支。
         if (raw.rfind("//", 0) == 0) {
-            return SGetAssetDir().toAbs() / raw.substr(2);
+            return SGetAssetDir().toAbs() / SPathFromUtf8(raw.substr(2));
         }
 
         // 绝对路径原样返回
@@ -162,7 +214,7 @@ namespace Six {
 
         std::error_code ec;
         // 1) 同名优先
-        const auto exeStem = RawExecutablePath().stem().string();
+        const auto exeStem = SPathToUtf8(RawExecutablePath().stem());
         if (!exeStem.empty()) {
             const auto p = root / (exeStem + ".sixproj.json");
             if (std::filesystem::exists(p, ec)) return SPath(p);
@@ -171,7 +223,7 @@ namespace Six {
         for (std::filesystem::directory_iterator it(root, ec);
              !ec && it != std::filesystem::directory_iterator();
              it.increment(ec)) {
-            if (it->path().filename().string().ends_with(".sixproj.json")) return SPath(it->path());
+            if (SPathToUtf8(it->path().filename()).ends_with(".sixproj.json")) return SPath(it->path());
         }
         return SPath();
     }

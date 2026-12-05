@@ -5,6 +5,7 @@
 #include <stb_image.h>
 #include <cstring>
 #include <vector>
+#include <cstdio>
 #include <algorithm>
 
 namespace Six {
@@ -34,7 +35,21 @@ namespace Six {
 	}
 	S_GLTexture* S_GLTexture::Create(const std::filesystem::path& filepath) {
 		int w, h, c;
-		unsigned char* data = stbi_load(filepath.string().c_str(), &w, &h, &c, 0);
+		unsigned char* data = nullptr;
+        // ★ stbi_load 只吃窄路径(char*) -> 内部 fopen 按 ANSI 代码页解释,
+        //   中文路径打不开。这里用 _wfopen 拿 FILE* 再交给 stbi_load_from_file,
+        //   彻底绕开编码问题(Windows 的 ifstream/ofstream 也是这个道理)。
+    #if defined(_WIN32)
+        FILE* fp = nullptr;
+        const std::wstring wpath = filepath.wstring();
+        if (!wpath.empty() && _wfopen_s(&fp, wpath.c_str(), L"rb") != 0) fp = nullptr;
+        if (fp) {
+            data = stbi_load_from_file(fp, &w, &h, &c, 0);
+            fclose(fp);
+        }
+    #else
+        data = stbi_load(filepath.string().c_str(), &w, &h, &c, 0);
+    #endif
 		if (!data) return nullptr;
 
 		// Flip Y in-place: PNG row 0 is top, GL texture row 0 is bottom.

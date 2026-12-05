@@ -13,7 +13,7 @@ namespace Six {
 		SAssetsHandle source;
 		float volume = 1.0f;
 		bool is_loop = false;
-		bool is_imme = false;
+		bool is_imme = true;
 	public:
 		SAudioSource(const std::string& audioPath) {
 			source = SAssetsManager::GetInstance().LoadAsset(audioPath);

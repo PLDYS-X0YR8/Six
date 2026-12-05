@@ -67,7 +67,7 @@ namespace Six {
 		// ★ 这里只做粗筛: 到底是配置还是资产, 由文件里的 "asset-type" 字段决定
 		//   (SAssetsManager 按文件头派发), 不靠扩展名区分职责。
 		inline bool IsSixAssetFile(const std::filesystem::path& p) {
-			const std::string n = p.filename().string();
+			const std::string n = Six::SPathToUtf8(p.filename());
 			return n.ends_with(".sixasset.json") || n.ends_with(".sixassets.json");
 		}
 	}
@@ -106,7 +106,7 @@ namespace Six {
 		}
 		std::sort(confFiles.begin(), confFiles.end());
 		if (confFiles.empty()) {
-			std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << dir.string() << std::endl;
+			std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
 		}
 		// ★ 走资产系统: 注册 Config 类型的 creator, 由 Manager 按文件里的
 		//   "asset-type" 决定用哪个类型 -> 建空壳 -> 调资产自己的 Load(path)
@@ -119,12 +119,12 @@ namespace Six {
 			const auto handle = mgr.LoadAsset(confPath);
 			auto conf = mgr.GetAssetAs<SProjConfig>(handle.uuid);
 			if (!conf) {
-				std::cerr << "[ProjectSetting] 配置资产加载失败: " << f.string() << std::endl;
+				std::cerr << "[ProjectSetting] 配置资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
 				continue;
 			}
 			// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
 			if (!conf->Load(confPath)) {
-				std::cerr << "[ProjectSetting] 配置资产读取失败: " << f.string() << std::endl;
+				std::cerr << "[ProjectSetting] 配置资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
 				continue;
 			}
 			conf->LoadState = Six::SAssetsLoadState::Loaded;

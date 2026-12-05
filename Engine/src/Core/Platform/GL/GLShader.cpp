@@ -4,6 +4,7 @@
 #include <glfw3.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include "Core/Assets/FileSystem.h"
 
 namespace Six {
     static bool checkCompileErrors(unsigned int shader, std::string type)
@@ -51,8 +52,10 @@ namespace Six {
         fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
         try
         {
-            vShaderFile.open(vert);
-            fShaderFile.open(frag);
+            // ★ 窄路径按【ANSI 代码页】解释 -> 中文路径打不开。
+            //   这里的窄串是 UTF-8(路径层约定), 转成宽字符再开。
+            vShaderFile.open(Six::SPathToWide(vert));
+            fShaderFile.open(Six::SPathToWide(frag));
             std::stringstream vShaderStream, fShaderStream;
             vShaderStream << vShaderFile.rdbuf();
             fShaderStream << fShaderFile.rdbuf();

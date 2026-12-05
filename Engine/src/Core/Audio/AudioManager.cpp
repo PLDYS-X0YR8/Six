@@ -38,7 +38,10 @@ namespace Six {
 	{
 		if (!m_engine || !audioRes) return;
 		const std::string path = audioRes->GetAudioPath();
-		ma_result res = ma_engine_play_sound(m_engine.get(), path.c_str(), nullptr);
+        // ★ ma_engine_play_sound 只有窄路径版本, 内部 fopen_s 按 ANSI 代码页解释
+        //   -> 路径必须是【ANSI 字节】, 直接塞 UTF-8 会打不开中文名文件。
+        const std::string ansiPath = SPathToAnsi(path);
+		ma_result res = ma_engine_play_sound(m_engine.get(), ansiPath.c_str(), nullptr);
 		if (res != MA_SUCCESS) {
 			SIXLOG(SLogLevel::Warning, "Failed to play sound: " + audioRes->GetAudioPath(), "Audio");
 		}
@@ -58,8 +61,11 @@ namespace Six {
 		if (audioRes) {
 			uint64_t id = nextid++;
 			ma_sound* s = new ma_sound();
-			const ma_result res = ma_sound_init_from_file(
-				m_engine.get(), audioRes->GetAudioPath().c_str(),
+			// ★ miniaudio 的窄路径接口按 ANSI 代码页解释 -> 中文名打不开。
+            //   它有专门的宽路径版本 ma_sound_init_from_file_w(MA_NO_WCHAR 未定义时可用)。
+            const std::wstring wpath = SPathToWide(audioRes->GetAudioPath());
+            const ma_result res = ma_sound_init_from_file_w(
+				m_engine.get(), wpath.c_str(),
 				MA_SOUND_FLAG_DECODE, NULL, NULL, s);          
 			if (res != MA_SUCCESS) {                           
 				SIXLOG(SLogLevel::Warning, "Failed to init sound: " + audioRes->GetAudioPath()

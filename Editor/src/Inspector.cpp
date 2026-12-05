@@ -502,26 +502,10 @@ namespace SixEditor {
 				dirtyable->MarkDirty();
 			return;
 		}
-
-		// ---------- offset 通道(内联值) ----------
-		//   ★ 只有【没有 getRef】的老属性才会走到这里。
-		//   offset 是相对"该类型自己的起点"算的, 而 obj 是【基类指针】——
-		//   单继承时两者同址, 但 SSystem/SProgram 都继承 SEventTarget(多继承),
-		//   基类子对象不在偏移 0 -> 这里会读错位置。
-		//   所以 SIX_REGISTER_PROPERTY 现在也生成 getRef, 正常都走上面的引用通道。
 		if (DrawValueByType(p.type, (char*)obj + p.offset, lbl, p.name) && dirtyable)
 			dirtyable->MarkDirty();
 	}
-
-	// ★ 被绘制的一个对象 —— 指针 + 脏标记钩子。
-	//   SDirtyBase 是【可选混入】的基类, 而 SComponent / SProgram / SSystem
-	//   三家没有共同基类 -> dynamic_cast 不能从 void* 出发(编译期就报错),
-	//   所以在【类型已知】的地方(Render() 收集时, c/p/s 分别是那三种基类指针)
-	//   先探一次, 探不到就留空 —— 不是所有对象都带脏标记。
 	struct SInspectTarget {
-		// ★ 这三类东西在引擎侧各有自己的删除入口
-		//   (SEntity::DeleteComponent / DeleteProgram / DeleteSystem),
-		//   标一下种类, "X"按钮才知道该调哪个。
 		enum class EKind { Component, Program, System };
 		std::string typeName;
 		void* obj = nullptr;

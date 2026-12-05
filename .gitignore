@@ -31,3 +31,6 @@ x86/
 
 branch/
 first_party/
+
+.workbuddy/
+Editor/imgui.ini
