@@ -38,7 +38,7 @@ namespace Six {
             [](SEntity* e) -> SComponent* { return e->CreateComponent<SBoxCollider>(); },
             [](void* obj, const Json& attr) {
                 auto* c = static_cast<SBoxCollider*>(obj);
-                if (attr.contains("halfExtents")) c->halfExtents = JsonToVec3(attr["halfExtents"]);
+                if (attr.contains("halfExtents")) c->extents = JsonToVec3(attr["halfExtents"]);
                 if (attr.contains("origin"))      c->origin = JsonToVec3(attr["origin"]);
                 if (attr.contains("is_trigger"))  c->is_trigger = attr["is_trigger"].get<bool>();
             });
@@ -77,7 +77,6 @@ namespace Six {
             [](SEntity* e) -> SComponent* { return e->CreateComponent<SDirLight>(); },
             [](void* obj, const Json& attr) {
                 auto* l = static_cast<SDirLight*>(obj);
-                if (attr.contains("dir"))       l->dir = JsonToVec3(attr["dir"]);
                 if (attr.contains("color"))     l->color = JsonToVec3(attr["color"]);
                 if (attr.contains("intensity")) l->intensity = attr["intensity"].get<float>();
             });

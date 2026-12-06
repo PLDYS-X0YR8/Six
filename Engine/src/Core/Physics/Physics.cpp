@@ -41,6 +41,22 @@ namespace Six {
 		return m_physicsApi->GetBodyDelta(id);
 	}
 
+	void SPhysics::SetGravity(const glm::vec3& gravity)
+	{
+		if (m_physicsApi) {
+			m_physicsApi->SetGravity(gravity);
+		}
+	}
+
+	glm::vec3 SPhysics::GetGravity()
+	{
+		if (m_physicsApi) {
+			return m_physicsApi->GetGravity();
+		}
+		return glm::vec3(0.f);
+	}
+
+
 	void SPhysics::GetBodyTransform(SBodyID id, glm::vec3& pos, glm::quat& rot) {
 		if (!m_physicsApi) return;
 		m_physicsApi->GetBodyTransform(id, pos, rot);
@@ -85,5 +101,35 @@ namespace Six {
 	{
 		if (!m_physicsApi) return nullptr;
 		return m_physicsApi->GetTriggerFromID(id);
+	}
+
+	// ★ 运行时改物理参数(编辑器实时调参)
+	bool SPhysics::UpdateCollider(SColliderID id, const SColliderParams& params) {
+		if (!m_physicsApi) return false;
+		return m_physicsApi->UpdateCollider(id, params);
+	}
+	void SPhysics::RemoveBody(SBodyID id) {
+		if (!m_physicsApi) return;
+		m_physicsApi->RemoveBody(id);
+	}
+	void SPhysics::RemoveTrigger(SBodyID id) {
+		if (!m_physicsApi) return;
+		m_physicsApi->RemoveTrigger(id);
+	}
+	bool SPhysics::RemoveCollider(SColliderID id) {
+		if (!m_physicsApi) return false;
+		return m_physicsApi->RemoveCollider(id);
+	}
+	void SPhysics::SetBodyMass(SBodyID id, float mass) {
+		if (!m_physicsApi) return;
+		m_physicsApi->SetBodyMass(id, mass);
+	}
+	void SPhysics::SetBodyFriction(SBodyID id, float friction) {
+		if (!m_physicsApi) return;
+		m_physicsApi->SetBodyFriction(id, friction);
+	}
+	void SPhysics::SetBodyStatic(SBodyID id, bool isStatic, float mass) {
+		if (!m_physicsApi) return;
+		m_physicsApi->SetBodyStatic(id, isStatic, mass);
 	}
 }

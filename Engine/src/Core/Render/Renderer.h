@@ -6,6 +6,7 @@
 #include "Mesh.h"
 #include "RenderAPI.h"
 #include "Core/Scene/ECS/component/Light.h"
+#include "Core/Scene/ECS/component/Transform.h"
 
 namespace Six {
 	struct SIXAPI SRenderCommand {

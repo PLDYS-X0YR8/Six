@@ -1,5 +1,5 @@
 {
-    "asset-name": "scene1",
+    "asset-name": "scene",
     "asset-type": "SceneTree",
     "items": {
         "root": {
@@ -125,13 +125,13 @@
                         {
                             "type": "STransform",
                             "attr": {
-                                "position": [ 1.0, 1.0, 1.0 ]
+                                "position": [ 1.0, 1.0, 1.0 ],
+                                "rotation": [ 0.485, 0.776, 0.485 ]
                             }
                         },
                         {
                             "type": "SDirLight",
                             "attr": {
-                                "dir": [ 0.485, 0.776, 0.485 ],
                                 "color": [ 1.0, 1.0, 1.0 ],
                                 "intensity": 3.0
                             }

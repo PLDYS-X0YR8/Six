@@ -42,5 +42,6 @@ namespace Six {
 	private:
 		std::vector<SEventTarget*> m_targets;
 		std::unordered_map<size_t, std::vector<std::function<void(SEvent&)>>> m_handlers;
+		std::vector<SEvent*> m_waiting;
 	};
 }

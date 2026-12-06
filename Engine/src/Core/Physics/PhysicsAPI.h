@@ -72,12 +72,27 @@ namespace Six {
 
 		virtual void SetBodyAngularVelocity(SBodyID id, const glm::vec3& angVel) = 0;
 		virtual void SetBodyLinearVelocity(SBodyID id, const glm::vec3& linVel) = 0;
+		virtual void SetGravity(const glm::vec3& gravity) = 0;
+		virtual glm::vec3 GetGravity() = 0;
 
 		virtual void PopTriggerEvents(std::vector<STriggerEvent>& out) = 0;
 
 		virtual void* GetColliderFromID(SColliderID id) = 0;
 		virtual void* GetRigidbodyFromID(SBodyID id) = 0;
 		virtual void* GetTriggerFromID(SBodyID id) = 0;
+
+		// ★ 运行时改物理参数用(编辑器实时调参)——
+		//   没有这些接口的话, Inspector 里改了碰撞体/刚体也不会有任何反应。
+		//   UpdateCollider: 换碰撞体的形状与 origin 偏移(尺寸/半径/高度变了走这条)
+		virtual bool UpdateCollider(SColliderID id, const SColliderParams& params) = 0;
+		//   拆除: is_trigger 切换时要把旧的 body/trigger 拆了重建
+		virtual void RemoveBody(SBodyID id) = 0;
+		virtual void RemoveTrigger(SBodyID id) = 0;
+		virtual bool RemoveCollider(SColliderID id) = 0;
+		//   刚体参数
+		virtual void SetBodyMass(SBodyID id, float mass) = 0;
+		virtual void SetBodyFriction(SBodyID id, float friction) = 0;
+		virtual void SetBodyStatic(SBodyID id, bool isStatic, float mass) = 0;
 
 		static SPhysicsBackendAPI GetBackendAPI() { return s_backend; }
 		static void SetBackendAPI(SPhysicsBackendAPI api) { s_backend = api; }

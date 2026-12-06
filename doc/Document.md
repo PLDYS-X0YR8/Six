@@ -37,9 +37,11 @@
 
 ------
 
-注:以下0.0.x为小版本,更新内容小
+> 注:以下0.0.x为小版本,更新内容小
 
 ##### v0.0.5：中文资产支持
 
-##### v0.0.6(TODO)：PhysicsSystem增加gravity调节,playercontroller滚轮调速
+##### v0.0.6：PhysicsSystem增加gravity调节,playercontroller滚轮调速
+
+##### v0.0.7(当前版本):加强编辑器对脏标的支持
 

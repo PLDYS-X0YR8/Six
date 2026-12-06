@@ -13,7 +13,7 @@ namespace SixEditor {
 		bool ok = true;
         Six::Registry();
 		Registry();
-        Six::SGetTimer()->SetFPS(0);
+        Six::SGetTimer()->SetFPS(60);
         Six::SAppContext::LoadProject("E:/Six/SixEngine/Editor/Editor.sixproj.json");
         const std::string entry = Six::SGetProject()->GetEntryPoint();
         // 窗口由 SApplication 创建并拥有(尺寸/标题走项目配置), Renderer 只借用
@@ -122,6 +122,7 @@ namespace SixEditor {
         m_panels["Project Setting"] = new SEProjSetting();
         m_panels["Project Setting"]->SetOpen(false);
         SyncPanelVisibility();
+        m_inited = ok;
         return ok;
     }
 

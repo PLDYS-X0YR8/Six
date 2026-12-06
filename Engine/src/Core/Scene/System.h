@@ -4,6 +4,7 @@
 #include "../Reflection.h"
 // ★ 继承 SEventTarget, 需要事件总线接口的完整定义
 #include "../Event/EventBus.h"
+#include "../Dirty.h"
 
 namespace Six {
 	class SEntity;  // forward declare 避免循环

@@ -11,7 +11,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 namespace Six {
-	class SIXAPI SRigidBody : public SComponent {
+	class SIXAPI SRigidBody : public SComponent, public SDirtyBase {
 		SIX_COMPONENT(SRigidBody)
 	public:
 		float mass = 1.f;
@@ -61,12 +61,29 @@ namespace Six {
 			m_syncedRot = r;
 			m_synced = true;
 		}
+
+		// ★ 跟"上次同步给物理世界"的参数比 —— 质量/摩擦/静态变了要推给 Bullet。
+		//   (Inspector 直接写成员内存, 不走 setter, 只能靠比对快照发现变化)
+		bool IsMassDirty() const { return !m_paramsSynced || m_syncedMass != mass; }
+		bool IsFrictionDirty() const { return !m_paramsSynced || m_syncedFriction != friction; }
+		bool IsStaticDirty() const { return !m_paramsSynced || m_syncedStatic != isStatic; }
+		void MarkParamsSynced() {
+			m_syncedMass = mass;
+			m_syncedFriction = friction;
+			m_syncedStatic = isStatic;
+			m_paramsSynced = true;
+		}
 	private:
 		SBodyID m_id = 0;
 		SColliderID m_collider = 0;
 		glm::vec3 m_syncedPos{ 0.f };
 		glm::quat m_syncedRot{ 1.f, 0.f, 0.f, 0.f };
 		bool m_synced = false;
+		// ★ 物理参数快照(质量/摩擦/静态) —— 跟 transform 的同步基准是两回事
+		float m_syncedMass = 1.f;
+		float m_syncedFriction = 0.5f;
+		bool m_syncedStatic = false;
+		bool m_paramsSynced = false;
 	};
 	// ★ 反射注册 —— Inspector 要显示全部 C/P/S
 	//   注意: m_id/m_syncedPos/m_syncedRot/m_synced 是【私有】的脏检查基准,

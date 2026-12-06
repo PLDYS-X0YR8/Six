@@ -33,6 +33,7 @@ namespace Six {
 		virtual SEntity* GetScene(const std::string& name);
 		virtual std::vector<SEntity*> GetScenes();
 		virtual void DeleteScene(SEntity* s);
+		virtual bool IsInit() const { return m_inited; }
 		SWindow* GetWindow() { return m_window; }
 		bool CreateMainWindow();
 		// ★ 主窗口属于哪个环境(决定它的输入是否驱动游戏逻辑)
@@ -41,6 +42,7 @@ namespace Six {
 	protected:
 		bool m_running = true;
 		bool m_pause = false;
+		bool m_inited = false;
 		std::vector<SEntity*> m_roots;
 		SWindow* m_window = nullptr;   // ★ 本对象拥有窗口(唯一所有者)
 		SEntity* m_activeScene = nullptr;

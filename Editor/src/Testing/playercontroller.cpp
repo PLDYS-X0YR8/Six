@@ -38,11 +38,10 @@ void PlayerController::Update() {
 		Six::SUtils::BeepSound(800);
 	}
 	if (!M_INPUT.IsRuntimeActive()) return;
-	// ★ 游戏输入走 EventBus(SInput 自己的按键状态), 跟 ImGui 是两套独立系统。
-	//   旧代码用 WantCaptureKeyboard 拦截: 内嵌模式下点完 Game View 后 ImGui
-	//   仍持有键盘焦点, WantCaptureKeyboard=true -> Move/Look 永远不执行 -> 相机"控制不了"。
-	//   只在真正输入文本(Inspector 里改数值)时才让路。
 	if (ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput) return;
+	if (M_INPUT.GetMouseScroll().second != 0.f) {
+		speed += M_INPUT.GetMouseScroll().second * 0.1f;
+	}
 	Move();
 	Look();
 }
@@ -66,13 +65,15 @@ void PlayerController::Move()
 void PlayerController::Look()
 {
 	Six::SInput& input = Six::SInput::Get();
-	float mx = -input.GetAxis("Mouse X");
-	float my = -input.GetAxis("Mouse Y");
-	yaw += mx * sensitivity;
-	pitch += my * sensitivity;
-	if (pitch > 89.0f)  pitch = 89.0f;
-	if (pitch < -89.0f) pitch = -89.0f;
-	glm::quat yawQuat = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
-	glm::quat pitchQuat = glm::angleAxis(glm::radians(pitch), glm::vec3(1, 0, 0));
-	m_transform->rotation = glm::normalize(yawQuat * pitchQuat);
+	if(input.IsMouseButtonDown(Six::SMouseButton::SMOUSE_BUTTON_RIGHT)) {
+		float mx = -input.GetAxis("Mouse X");
+		float my = -input.GetAxis("Mouse Y");
+		yaw += mx * sensitivity;
+		pitch += my * sensitivity;
+		if (pitch > 89.0f)  pitch = 89.0f;
+		if (pitch < -89.0f) pitch = -89.0f;
+		glm::quat yawQuat = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
+		glm::quat pitchQuat = glm::angleAxis(glm::radians(pitch), glm::vec3(1, 0, 0));
+		m_transform->rotation = glm::normalize(yawQuat * pitchQuat);
+	}
 }

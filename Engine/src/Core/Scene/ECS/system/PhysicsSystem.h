@@ -2,9 +2,11 @@
 #include "sixcore.h"
 #include "../../System.h"
 #include "Core/Physics/Physics.h"
+#include "Core/Scene/ECS/component/Collider.h"
+#include "Core/Scene/ECS/component/RigidBody.h"
 
 namespace Six {
-	class SIXAPI SPhysicsSystem : public SSystem {
+	class SIXAPI SPhysicsSystem : public SSystem,public SDirtyBase {
 		SIX_SYSTEM(SPhysicsSystem)
 	public:
 		SPhysicsSystem() = default;
@@ -16,7 +18,23 @@ namespace Six {
 		virtual bool Init() override;
 		virtual void Update() override;
 		virtual void End() override;
+		virtual void OnEvent(SEvent& e) override;
+		virtual void CheckDirty();
+		static void RegisterReflection() {
+			SIX_REGISTER_PROPERTY(SPhysicsSystem, gravity, SReflectionType::Vec3);
+		}
+		virtual void SetGravity(glm::vec3 g) { gravity = g; SPhysics::Get().SetGravity(gravity); MarkDirty(); }
+		virtual glm::vec3 GetGravity() { return gravity; }
+	private:
+		// ★ is_trigger 变了 -> 拆掉旧的 body/trigger 按新类型重建
+		void RebuildColliderObject(SEntity* entity, SColliderComponent* coll);
+		std::vector<SColliderComponent*> CollectColliders();
+		glm::vec3 gravity = glm::vec3(0.f, -9.8f, 0.f);
 	};
 	// ★ System 是场景级唯一的 -> 不生成"新建实例"工厂
 	SIX_REGISTER_CLASS(SPhysicsSystem)
+	inline bool _reg_SPhysicsSystem = []() {
+		SPhysicsSystem::RegisterReflection();
+		return true;
+	}();
 }

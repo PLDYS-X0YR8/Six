@@ -1,5 +1,7 @@
 #include "spch.h"
 #include "EventBus.h"
+#include "../Application.h"
+#include "../AppContext.h"
 #include <algorithm>
 
 namespace Six {
@@ -35,7 +37,28 @@ namespace Six {
 	}
 
 	void SEventBus::Dispatch(SEvent& e) {
-		// ① 用户订阅的处理器(按类型)
+		if (e.is<SSignalEvent>() && !SGetApp()->IsInit()) {
+			m_waiting.push_back(&e);
+		}
+		if(!m_waiting.empty()){
+			for (size_t i = 0; i < m_waiting.size(); i++)
+			{
+				auto it = m_handlers.find(m_waiting[i]->GetTypeId());
+				if (it != m_handlers.end()) {
+					for (auto& fn : it->second) {
+						fn(*m_waiting[i]);
+						if (m_waiting[i]->IsHandled()) return;
+					}
+				}
+				std::vector<SEventTarget*> snapshot = m_targets;
+				for (auto* target : snapshot) {
+					if (!target) continue;
+					target->OnEvent(*m_waiting[i]);
+					if (m_waiting[i]->IsHandled()) return;
+				}
+			}
+			m_waiting.clear();
+		}
 		auto it = m_handlers.find(e.GetTypeId());
 		if (it != m_handlers.end()) {
 			for (auto& fn : it->second) {

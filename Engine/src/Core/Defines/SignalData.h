@@ -6,6 +6,7 @@ enum:int
 	SSIG_AudioStop,
 	SSIG_AudioPause,
 	SSIG_AudioStart,
+	SSIG_ColliderAdded,
 	SSIG_RenderSystemAdded,
 	SSIG_RenderSystemRemoved,
 };
