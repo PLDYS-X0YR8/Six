@@ -1,5 +1,5 @@
 {
-    "asset-name": "scene",
+    "asset-name": "Scene",
     "asset-type": "SceneTree",
     "items": {
         "root": {
@@ -126,7 +126,7 @@
                             "type": "STransform",
                             "attr": {
                                 "position": [ 1.0, 1.0, 1.0 ],
-                                "rotation": [ 0.485, 0.776, 0.485 ]
+                                "rotation": [ -0.157258, 0.842269, -0.379654, -0.348879 ]
                             }
                         },
                         {

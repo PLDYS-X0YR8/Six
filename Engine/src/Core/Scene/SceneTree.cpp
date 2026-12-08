@@ -83,6 +83,7 @@ namespace Six {
 			SIXLOG(SLogLevel::Error, "Scene file has no items.root: " + path.string(), "Scene Loader");
 			return nullptr;
 		}
+		m_name = js.value("asset-name", path.string());
 		m_root = js["items"]["root"];
 		LoadState = SAssetsLoadState::Loaded;
 		return this;

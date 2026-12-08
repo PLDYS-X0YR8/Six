@@ -16,8 +16,8 @@ namespace Six {
 		std::string name;
 		std::string entryPoint;
 		SPath assetsPath;
-		// ★ shared_ptr: 配置资产由 SAssetsManager 持有, 这里共享同一份
 		std::vector<std::shared_ptr<SProjConfig>> configs;
+		std::vector<std::shared_ptr<SSceneTree>> scenes;
 
 		// ★ 可编辑物化缓存(P 版本用): key -> 值
 		//   第一次被 P 版本访问时从 json 取值填进来, 之后指针稳定。
@@ -70,6 +70,15 @@ namespace Six {
 			const std::string n = Six::SPathToUtf8(p.filename());
 			return n.ends_with(".sixasset.json") || n.ends_with(".sixassets.json");
 		}
+
+		inline bool IsSixSceneFile(const SPath& p) {
+			if (!IsSixAssetFile(p.ToPath())) return false;
+			auto js = SLoadJS(p);
+			if (!js.is_object()) return false;
+			auto it = js.find("asset-type");
+			if (it == js.end() || !it->is_string()) return false;
+			return it->get<std::string>() == "SceneTree";
+		}
 	}
 
 	SProjSetting::SProjSetting() : m_impl(std::make_unique<Impl>()) {
@@ -88,47 +97,77 @@ namespace Six {
 		m_impl->name = js.value("Project Name", std::string());
 		m_impl->entryPoint = js.value("Entry Point", std::string());
 		m_impl->assetsPath = SPath(js.value("Assets Path", std::string("./assets")));
-
+		m_impl->scenes.clear();
 		m_impl->configs.clear();
-		// ★ 配置资产目录: "Config Path": "./conf"
-		//   扫描该目录下所有 *.sixassets.json。
-		//   ★ directory_iterator 的遍历顺序不保证 -> 必须排序,
-		//     否则"同名 key 先命中哪个配置集"会随机漂。
 		const std::string confDir = js.value("Config Path", std::string("./conf"));
-		const auto dir = SPath(confDir).ToPath();
-		std::error_code ec;
-		std::vector<std::filesystem::path> confFiles;
-		for (auto it = std::filesystem::directory_iterator(dir, ec);
-			 !ec && it != std::filesystem::directory_iterator();
-			 it.increment(ec)) {
-			if (IsSixAssetFile(it->path()))
-				confFiles.push_back(it->path());
-		}
-		std::sort(confFiles.begin(), confFiles.end());
-		if (confFiles.empty()) {
-			std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
-		}
-		// ★ 走资产系统: 注册 Config 类型的 creator, 由 Manager 按文件里的
-		//   "asset-type" 决定用哪个类型 -> 建空壳 -> 调资产自己的 Load(path)
-		//   -> 去重/注册/生命周期都归 Manager。
-		auto& mgr = Six::SAssetsManager::GetInstance();
-		mgr.RegisterCreator(Six::SAssetsType::Config, &SProjConfig::Create);
-		for (const auto& f : confFiles) {
-			// ★ 非 const: Load(SPath&) 收的是可写引用
-			Six::SPath confPath(f);
-			const auto handle = mgr.LoadAsset(confPath);
-			auto conf = mgr.GetAssetAs<SProjConfig>(handle.uuid);
-			if (!conf) {
-				std::cerr << "[ProjectSetting] 配置资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
-				continue;
+		{
+			const auto dir = SPath(confDir).ToPath();
+			std::error_code ec;
+			std::vector<std::filesystem::path> confFiles;
+			for (auto it = std::filesystem::directory_iterator(dir, ec);
+				!ec && it != std::filesystem::directory_iterator();
+				it.increment(ec)) {
+				if (IsSixAssetFile(it->path()))
+					confFiles.push_back(it->path());
 			}
-			// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
-			if (!conf->Load(confPath)) {
-				std::cerr << "[ProjectSetting] 配置资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
-				continue;
+			std::sort(confFiles.begin(), confFiles.end());
+			if (confFiles.empty()) {
+				std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
 			}
-			conf->LoadState = Six::SAssetsLoadState::Loaded;
-			m_impl->configs.push_back(std::move(conf));
+			auto& mgr = Six::SAssetsManager::GetInstance();
+			mgr.RegisterCreator(Six::SAssetsType::Config, &SProjConfig::Create);
+			for (const auto& f : confFiles) {
+				// ★ 非 const: Load(SPath&) 收的是可写引用
+				Six::SPath confPath(f);
+				const auto handle = mgr.LoadAsset(confPath);
+				auto conf = mgr.GetAssetAs<SProjConfig>(handle.uuid);
+				if (!conf) {
+					std::cerr << "[ProjectSetting] 配置资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
+					continue;
+				}
+				// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
+				if (!conf->Load(confPath)) {
+					std::cerr << "[ProjectSetting] 配置资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
+					continue;
+				}
+				conf->LoadState = Six::SAssetsLoadState::Loaded;
+				m_impl->configs.push_back(conf);
+			}
+		}
+		const std::string scnDir = js.value("Scene Path", std::string("./scenes"));
+		{
+			const auto dir = SPath(scnDir).ToPath();
+			std::error_code ec;
+			std::vector<std::filesystem::path> scnFiles;
+			for (auto it = std::filesystem::directory_iterator(dir, ec);
+				!ec && it != std::filesystem::directory_iterator();
+				it.increment(ec)) {
+				if (IsSixSceneFile(it->path()))
+					scnFiles.push_back(it->path());
+			}
+			std::sort(scnFiles.begin(), scnFiles.end());
+			if (scnFiles.empty()) {
+				std::cerr << "[ProjectSetting] 场景目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
+			}
+			auto& mgr = Six::SAssetsManager::GetInstance();
+			mgr.RegisterCreator(Six::SAssetsType::SceneTree, &SSceneTree::Create);
+			for (const auto& f : scnFiles) {
+				// ★ 非 const: Load(SPath&) 收的是可写引用
+				Six::SPath scnPath(f);
+				const auto handle = mgr.LoadAsset(scnPath);
+				auto scn = mgr.GetAssetAs<SSceneTree>(handle.uuid);
+				if (!scn) {
+					std::cerr << "[ProjectSetting] 场景资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
+					continue;
+				}
+				// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
+				if (!scn->Load(scnPath)) {
+					std::cerr << "[ProjectSetting] 场景资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
+					continue;
+				}
+				scn->LoadState = Six::SAssetsLoadState::Loaded;
+				m_impl->scenes.push_back(scn);
+			}
 		}
 
 		// 重新加载 -> 之前的物化缓存作废
@@ -414,5 +453,13 @@ namespace Six {
 	const SProjConfig* SProjSetting::GetConfigJson(size_t index) const {
 		if (index >= m_impl->configs.size()) return nullptr;
 		return m_impl->configs[index].get();
+	}
+	std::vector<std::shared_ptr<SSceneTree>>& SProjSetting::GetScenes()
+	{
+		return m_impl->scenes;
+	}
+	const std::vector<std::shared_ptr<SSceneTree>>& SProjSetting::GetScenes() const
+	{
+		return m_impl->scenes;
 	}
 }

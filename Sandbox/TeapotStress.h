@@ -90,12 +90,12 @@ namespace Six {
 		//     z: [-2.000, 2.000]  size = 4.000
 		//   所以缩放后: 0.6434 x 0.3150 x 0.4000 (scale=0.1),
 		//   跟 Editor/assets/scene1.sixassets.json 里那个 Teapot 的
-		//   halfExtents [0.643, 0.315, 0.400] 完全一致。
+		//   extents [0.643, 0.315, 0.400] 完全一致。
 		const glm::vec3 kTeapotRawSize(6.434f, 3.150f, 4.000f);
 		// ★ 碰撞盒是【居中】的, 而茶壶几何从底面往上长 -> 盒心比几何中心低半个身高,
 		//   所以要把偏移写进 collider 的 origin。
 		//   ★ 但 S_BulletPhysicsAPI::CreateCollider 目前【不读 desc.origin】
-		//     (只用 shape + halfExtents), 所以这个偏移现在还不会生效,
+		//     (只用 shape + extents), 所以这个偏移现在还不会生效,
 		//     茶壶落地后会浮起半个身高(0.1575m)。等 origin 接上 btCompoundShape 就自动对了。
 		const glm::vec3 kTeapotBoxOffset(0.0f, 0.5f * kTeapotRawSize.y * opt.teapotScale, 0.0f);
 
@@ -111,9 +111,9 @@ namespace Six {
 			//   所以茶壶底面正好落在地板顶面上。
 			ft->position = glm::vec3(0.0f, -0.5f * 1.0f, 0.0f);
 			auto* fc = floor->CreateComponent<SBoxCollider>();
-			// ★ SBoxCollider::halfExtents 存的是【全尺寸】(见 Collider.h 的注释)
+			// ★ SBoxCollider::extents 存的是【全尺寸】(见 Collider.h 的注释)
 			const float span = static_cast<float>(side) * opt.spacing + 4.0f;
-			fc->halfExtents = glm::vec3(span, 1.0f, span);
+			fc->extents = glm::vec3(span, 1.0f, span);
 		}
 
 		// ---- ④ N 个茶壶 ----
@@ -133,8 +133,8 @@ namespace Six {
 
 			if (opt.withPhysics) {
 				auto* col = e->CreateComponent<SBoxCollider>();
-				// ★ halfExtents 存【全尺寸】(Collider.h 有注释), 建 Bullet 时才 *0.5f
-				col->halfExtents = kTeapotRawSize * opt.teapotScale;
+				// ★ extents 存【全尺寸】(Collider.h 有注释), 建 Bullet 时才 *0.5f
+				col->extents = kTeapotRawSize * opt.teapotScale;
 				col->origin = kTeapotBoxOffset;
 
 				auto* rb = e->CreateComponent<SRigidBody>();

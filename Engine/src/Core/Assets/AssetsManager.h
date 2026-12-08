@@ -43,8 +43,10 @@ namespace Six {
 		//   -> Inspector 能显示"这个 mesh 来自 //teapot.sixasset.json"
 		void SetPath(const std::string& p) { m_path = p; }
 		const std::string& GetPath() const { return m_path; }
+		const std::string& GetName() const { return m_name; }
 	protected:
 		std::string m_path;
+		std::string m_name;
 		std::weak_ptr<SAsset> m_self;
 	};
 

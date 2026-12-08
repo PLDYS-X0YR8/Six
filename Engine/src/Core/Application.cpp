@@ -159,6 +159,7 @@ namespace Six {
 		{
 			return (*it);
 		}
+		return nullptr;
 	}
 	SEntity* SApplication::GetScene(const std::string& name) {
 		auto it = std::find_if(
@@ -172,20 +173,23 @@ namespace Six {
 		{
 			return (*it);
 		}
+		return nullptr;
 	}
 	std::vector<SEntity*> SApplication::GetScenes()
 	{
 		return m_roots;
 	}
 	void SApplication::DeleteScene(SEntity* s) {
+		if (!s) return;
 		auto it = std::find(
 			m_roots.begin(),
 			m_roots.end(),
 			s
 		);
-		if (it == m_roots.end())
-		{
-			m_roots.erase(it);
-		}
+		// ★ 原代码条件写反了: 找到时反而不删, 找不到时 erase(end()) 是 UB
+		if (it == m_roots.end()) return;
+		m_roots.erase(it);
+		// ★ 删掉的正好是当前激活场景 -> 清掉, 别留悬垂指针
+		if (m_activeScene == s) m_activeScene = nullptr;
 	}
 }

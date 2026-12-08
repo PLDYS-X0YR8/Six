@@ -6,6 +6,7 @@ namespace Six {
 	// ★ 前向声明即可: 想直接读某个 conf 的原始 json 才 include ProjectConf.h
 	//   (那个头会拖进 json.hpp)
 	class SIXAPI SProjConfig;
+	class SIXAPI SSceneTree;
 
 	// 项目设置 = 一个 *.sixproj.json 的内容
 	//
@@ -74,7 +75,8 @@ namespace Six {
 		std::string GetMeta(const std::string& key, const std::string& fallback = "") const;
 		size_t GetConfigCount() const;
 		const SProjConfig* GetConfigJson(size_t index) const;
-
+		const std::vector<std::shared_ptr<SSceneTree>>& GetScenes() const;
+		std::vector<std::shared_ptr<SSceneTree>>& GetScenes();
 	private:
 		struct Impl;
 		std::unique_ptr<Impl> m_impl;

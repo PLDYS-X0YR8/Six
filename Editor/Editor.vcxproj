@@ -149,7 +149,7 @@
       <SubType>
       </SubType>
     </None>
-    <None Include="assets\scene1.sixassets.json" />
+    <None Include="assets\scenes\scene1.sixassets.json" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

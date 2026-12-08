@@ -2,6 +2,7 @@
 #include "MyProgram.h"   // 读 *.sixconf.json 的窗口参数
 #include "TeapotStress.h" // ★ 1000 个 teapot 的压力测试
 #include <random>
+#include <glm/gtc/quaternion.hpp>
 
 // ★ 压力测试开关
 //   SIX_TEAPOT_STRESS_COUNT   = 0 -> 关掉, 回到原来的方形场景
@@ -46,11 +47,16 @@ bool Game::OnInit() {
     auto light  = m_scene->CreateChild("Sun");
     {
         auto dirLight = light->CreateComponent<Six::SDirLight>();
-        dirLight->dir = glm::normalize(glm::vec3(0.5f, 0.8f, 0.5f));
         dirLight->color = glm::vec3(1.f, 1.f, 1.f);
         dirLight->intensity = 5.f;
         auto transform = light->CreateComponent<Six::STransform>();
         transform->position = {1.f,1.f,1.f};
+        // ★ 方向光方向 = 实体 Transform 的 forward(-Z 轴)
+        //   旧版是 SDirLight::dir, 该字段 0.0.7 已移除, 渲染侧改读 GetForward()
+        //   注意: glm::quatLookAt 的 direction 必须先 normalize(它内部不归一化)
+        transform->rotation = glm::quatLookAt(
+            glm::normalize(glm::vec3(0.5f, 0.8f, 0.5f)),
+            glm::vec3(0.f, 1.f, 0.f));
     }
     {
         auto transform = square->CreateComponent<Six::STransform>();

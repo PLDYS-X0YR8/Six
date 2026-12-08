@@ -60,7 +60,10 @@ namespace Six {
 			SColliderParams p;
 			p.shape = SColliderShape::Box;
 			p.origin = origin;
-			p.extents = extents;
+			// ★ extents 存的是【全尺寸】, Bullet 的 btBoxShape 要的是半长 -> 这里 *0.5f
+			//   (旧代码是在 PhysicsSystem 里做 desc.halfExtents = coll->halfExtents * 0.5f,
+			//    重构成 GetParams() 时把换算挪到组件层, 不能丢)
+			p.extents = extents * 0.5f;
 			return p;
 		}
 	};

@@ -15,15 +15,41 @@ namespace SixEditor {
 		Registry();
         Six::SGetTimer()->SetFPS(60);
         Six::SAppContext::LoadProject("E:/Six/SixEngine/Editor/Editor.sixproj.json");
-        const std::string entry = Six::SGetProject()->GetEntryPoint();
-        // 窗口由 SApplication 创建并拥有(尺寸/标题走项目配置), Renderer 只借用
         if (!CreateMainWindow()) return false;
-        auto h = Six::SAssetsManager::GetInstance().LoadAsset(Six::SPath("//scene1.sixassets.json"));
-        auto sceneTree = h.Get<Six::SSceneTree>();
-        if (!sceneTree) { std::cerr << "[Editor] 场景树加载失败: //scene1.sixassets.json" << std::endl;return false; }
-        Six::SEntity* scene = sceneTree->BuildScene(entry);
-        if (!scene) {
-            std::cerr << "[Editor] 场景树建实体树失败" << std::endl;
+        const std::string entry = Six::SGetProject()->GetEntryPoint();
+        const auto& scenes = Six::SGetProject()->GetSetting()->GetScenes();
+
+        std::shared_ptr<Six::SSceneTree> targetSceneTree = nullptr;
+
+        // 3. 在列表里按名字匹配
+        for (const auto& sceneTree : scenes) {
+            // 假设 SSceneTree 的 GetName() 能拿到资产名，或者在加载时你用文件名作为了它的标识
+            if (sceneTree && sceneTree->GetName() == entry) {
+                targetSceneTree = sceneTree;
+                break;
+            }
+        }
+
+        // 4. 容错兜底：找不到就默认用第一个场景
+        if (!targetSceneTree && !scenes.empty()) {
+            targetSceneTree = scenes[0];
+            std::cerr << "[Editor] 找不到对应的 EntryPoint: " << entry
+                << "，自动回退到第一个场景: " << targetSceneTree->GetName() << std::endl;
+        }
+
+        // 5. 构建实体树
+        // ★ scene 必须在 if 块外面声明: 下面 1000 个 teapot / 相机 / 系统都要用它
+        Six::SEntity* scene = nullptr;
+        if (targetSceneTree) {
+            scene = targetSceneTree->BuildScene(entry);
+            if (!scene) {
+                std::cerr << "[Editor] 场景树建实体树失败" << std::endl;
+                return false;
+            }
+            // 此时 scene 就是生成出来的根节点了
+        }
+        else {
+            std::cerr << "[Editor] 项目中没有可用的场景树！" << std::endl;
             return false;
         }
         // ★ scale 0.45 -> 茶壶 2.9m 宽 / 1.4m 高。
