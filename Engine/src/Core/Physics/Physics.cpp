@@ -3,9 +3,16 @@
 
 namespace Six {
 	bool SPhysics::Init() {
-		m_physicsApi.reset(SPhysicsAPI::Create());
-		if (!m_physicsApi) return false;
-		return m_physicsApi->Init();
+		// ★ 幂等: 已经有物理世界了就别重建。
+		//   重建 = 整个 Bullet 世界被销毁重建 -> 所有 body/trigger/collider 连同 ID 全失效,
+		//   而组件上的 ID 还在 -> 之后再也查不到对应的 body -> 物理体凭空消失。
+		//   (之前每次场景 Init 都会重建世界, 所以切场景后物理就没了)
+		if (!m_physicsApi) {
+			m_physicsApi.reset(SPhysicsAPI::Create());
+			if (!m_physicsApi) return false;
+			return m_physicsApi->Init();
+		}
+		return true;
 	}
 
 	void SPhysics::Update(float deltatime) {

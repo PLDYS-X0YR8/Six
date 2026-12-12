@@ -37,6 +37,7 @@
     <ClCompile Include="src\glad.c" />
     <ClCompile Include="src\Core\Render\Renderer.cpp" />
     <ClCompile Include="src\Core\Render\Window.cpp" />
+    <ClCompile Include="src\Core\Render\IconLoader.cpp" />
     <ClCompile Include="src\spch.cpp" />
     <ClCompile Include="src\Core\Timer.cpp" />
     <ClCompile Include="src\Core\Event\Input.cpp" />
@@ -88,6 +89,7 @@
     <ClInclude Include="src\Core\Project\ProjectConfig.h" />
     <ClInclude Include="src\Core\Render\Renderer.h" />
     <ClInclude Include="src\Core\Render\Window.h" />
+    <ClInclude Include="src\Core\Render\IconLoader.h" />
     <ClInclude Include="src\Core\Scene\Component.h" />
     <ClInclude Include="src\Core\Scene\Components\MeshRes.h" />
     <ClInclude Include="src\Core\Scene\Components\RenderComponent.h" />

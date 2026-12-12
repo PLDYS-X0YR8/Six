@@ -124,7 +124,8 @@
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.dll" />
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.pdb" />
     <None Include="assets\mat1.sixasset.json" />
-    <None Include="assets\scenes\scene1.sixassets.json" />
+    <None Include="assets\scenes\scene1.sixasset.json" />
     <None Include="assets\jiangjieshi.sixasset.json" />
+    <None Include="assets\scenes\test.sixasset.json" />
   </ItemGroup>
 </Project>

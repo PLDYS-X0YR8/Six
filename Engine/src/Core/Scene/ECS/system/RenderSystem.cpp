@@ -2,6 +2,7 @@
 #include "RenderSystem.h"
 #include "Core/Log.h"
 #include "../component/RenderInstanceableTag.h"
+#include "Core/Event/Signal.h"
 
 namespace Six {
 	bool SRenderSystem::Init() {
@@ -75,8 +76,8 @@ namespace Six {
 
 	void SRenderSystem::OnAdd()
 	{
-		SSignalEvent ev{SSIG_RenderSystemAdded,this};
-		SEventBus::Get().Dispatch(ev);
+		// ★ 用 unique_ptr 重载: 总线接管所有权 -> 可以安全排队/释放
+		SEventBus::Get().Dispatch(std::make_unique<SSignalEvent>(SSIG_RenderSystemAdded, this));
 	}
 
 	void SRenderSystem::findMainCam() {

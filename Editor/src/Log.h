@@ -18,6 +18,7 @@ namespace SixEditor {
 		void Clear() override;
 		void Send(Six::SLogLevel level, const std::string& content, const std::string& category, const std::string& filename,const std::string& time, int line) override;
 		void Send(Six::SLogMessage message) override;
+		void OnEvent(Six::SEvent& e) override {};
 	};
 }
 

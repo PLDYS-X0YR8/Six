@@ -12,5 +12,6 @@ namespace SixEditor {
 		const char* GetTitle() override {
 			return "Project Setting";
 		}
+		void OnEvent(Six::SEvent& e) override {};
 	};
 }

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -109,11 +109,11 @@
     <ClInclude Include="src\Core\Audio\Audio.h" />
     <ClInclude Include="src\Core\Audio\AudioManager.h" />
     <ClInclude Include="src\Core\Defines\AllDefines.h" />
-    <ClInclude Include="src\Core\Defines\SignalData.h" />
     <ClInclude Include="src\Core\Dirty.h" />
     <ClInclude Include="src\Core\Event\Input.h" />
     <ClInclude Include="src\Core\Defines\KeyCodes.h" />
     <ClInclude Include="src\Core\Defines\MouseButtons.h" />
+    <ClInclude Include="src\Core\Event\Signal.h" />
     <ClInclude Include="src\Core\Log.h" />
     <ClInclude Include="src\Core\Physics\Collider.h" />
     <ClInclude Include="src\Core\Physics\Physics.h" />
@@ -149,6 +149,7 @@
     <ClInclude Include="src\Core\Project\ProjectConfig.h" />
     <ClInclude Include="src\Core\Render\Renderer.h" />
     <ClInclude Include="src\Core\Render\Window.h" />
+    <ClInclude Include="src\Core\Render\IconLoader.h" />
     <ClInclude Include="src\Core\Reflection.h" />
     <ClInclude Include="src\Core\Scene\Component.h" />
     <ClInclude Include="src\Core\Scene\Components\MeshRes.h" />
@@ -185,6 +186,7 @@
     <ClCompile Include="src\Core\Audio\AudioManager.cpp" />
     <ClCompile Include="src\Core\Event\Input.cpp" />
     <ClCompile Include="src\Core\Event\EventBus.cpp" />
+    <ClCompile Include="src\Core\Event\Signal.cpp" />
     <ClCompile Include="src\Core\Log.cpp" />
     <ClCompile Include="src\Core\Physics\PhysicsAPI.cpp" />
     <ClCompile Include="src\Core\Platform\Bullet\BulletPhysicsAPI.cpp" />
@@ -235,6 +237,7 @@
     </ClCompile>
     <ClCompile Include="src\Core\Render\Renderer.cpp" />
     <ClCompile Include="src\Core\Render\Window.cpp" />
+    <ClCompile Include="src\Core\Render\IconLoader.cpp" />
     <ClCompile Include="src\spch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>

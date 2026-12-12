@@ -2,6 +2,7 @@
 #include "spch.h"
 #include "../../Component.h"
 #include "Core/Physics/PhysicsAPI.h"
+#include "Core/Event/Signal.h"
 
 namespace Six {
 	// ★ 碰撞体组件基类 —— Unity 式的做法:

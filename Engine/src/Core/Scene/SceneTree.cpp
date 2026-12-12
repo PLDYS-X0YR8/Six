@@ -91,7 +91,12 @@ namespace Six {
 
 	SEntity* SSceneTree::BuildScene(const std::string& name) {
 		auto& reg = STypeRegistry::GetInstance();
-        const std::string sceneName = m_root.value("name", name);
+        // ★ 场景实体名 = 资产名(asset-name), 不能用 items.root.name:
+        //   两个场景文件如果 root.name 写成一样(比如都叫 "Scene"),
+        //   SApplication::SetActiveScene 按名字找场景就分不清 -> 同名早退
+        //   -> 不派发 SSceneLoadedEvent -> Hierarchy 收不到场景, 切场景也切不动。
+        //   m_name 在 Load() 里从 json 的 "asset-name" 取, 空了才退回传进来的 name。
+        const std::string sceneName = !m_name.empty() ? m_name : name;
         // ★ 顶层场景: SEntity::Create + Scene 类型
         //   (照 Sandbox/Game.cpp:26-29 和 Editor/src/SEditorApp.cpp:21-22 的标准建法)
         SEntity* scene = SEntity::Create(sceneName, SEntityType::Scene);

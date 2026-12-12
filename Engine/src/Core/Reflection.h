@@ -9,6 +9,14 @@
 #include <cstddef>
 
 namespace Six {
+	// ★ 反射探针标志。
+	//   SIX_REGISTER_PROPERTY / SIX_REGISTER_PROPERTY_AS 为了算属性偏移, 会造一个
+	//   `static const ClassName _probe{}` —— 那是【真构造】一个对象。
+	//   而 SSystem/SComponent/SProgram 的构造会【构造即注册进全局事件总线】,
+	//   于是每个注册了反射属性的类都会往总线里塞一个 m_owner==nullptr 的
+	//   "僵尸 target": 它会收到所有事件, 哪个 OnEvent 没判空 owner 就直接空指针崩。
+	//   -> 造探针期间置位本标志, SEventTarget 构造时看到它就跳过注册。
+	inline bool g_buildingReflectionProbe = false;
 	enum class SReflectionType {
 		Bool, Char, UChar, String,
 		Int8, Int16, Int32, Int64,
@@ -420,7 +428,10 @@ namespace Six {
 //   ★ 用裸 {} 块而不是 do{}while(0): 调用处可以不加分号(保持原有写法)
 #define SIX_REGISTER_PROPERTY(ClassName, PropertyName, RefType) \
     { \
+        /* ★ 造探针期间置标志: 让 SEventTarget 构造时跳过注册(见 g_buildingReflectionProbe) */ \
+        Six::g_buildingReflectionProbe = true; \
         static const ClassName _probe{}; \
+        Six::g_buildingReflectionProbe = false; \
         Six::SPropertyDesc d{#PropertyName, RefType, Six::SReflectionAttrType::Value, \
             (size_t)((const char*)&_probe.PropertyName - (const char*)&_probe)}; \
         d.valueType = &typeid(decltype(_probe.PropertyName)); \
@@ -439,7 +450,10 @@ namespace Six {
     }
 #define SIX_REGISTER_PROPERTY_AS(ClassName, PropertyName, RefType, Alias) \
     { \
+        /* ★ 造探针期间置标志: 让 SEventTarget 构造时跳过注册(见 g_buildingReflectionProbe) */ \
+        Six::g_buildingReflectionProbe = true; \
         static const ClassName _probe{}; \
+        Six::g_buildingReflectionProbe = false; \
         Six::SPropertyDesc d{#Alias, RefType, Six::SReflectionAttrType::Value, \
             (size_t)((const char*)&_probe.PropertyName - (const char*)&_probe)}; \
         d.valueType = &typeid(decltype(_probe.PropertyName)); \

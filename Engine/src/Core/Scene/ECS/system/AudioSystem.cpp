@@ -3,6 +3,7 @@
 #include "../component/AudioSource.h"
 #include "../../Entity.h"
 #include "../../../Log.h"
+#include "../../../Event/Signal.h"
 
 namespace Six {
 	bool SAudioSystem::Init() {

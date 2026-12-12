@@ -251,4 +251,16 @@ namespace Six {
         bool m_active = true;
         bool m_enable = true;
     };
+
+    class SIXAPI SSceneLoadedEvent : public SEvent {
+        SIX_EVENT(SSceneLoadedEvent)
+    public:
+        SSceneLoadedEvent(SEntity* scene) : m_scene(scene) {}
+		SEntity* GetScene() const { return m_scene; }
+		std::string toString() const override {
+			return SFORMAT("Scene Loaded: {}", m_scene ? m_scene->GetName() : "NULL");
+		}
+	private:
+		SEntity* m_scene;
+    };
 }

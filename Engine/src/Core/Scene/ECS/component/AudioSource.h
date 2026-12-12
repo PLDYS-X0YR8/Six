@@ -5,6 +5,7 @@
 #include "Core/Audio/AudioManager.h"
 #include "../../../Event/EventBus.h"
 #include "../../../Event/Event.h"
+#include "../../../Event/Signal.h"
 
 namespace Six {
 	class SIXAPI SAudioSource : public SComponent,public SDirtyBase{
@@ -13,7 +14,7 @@ namespace Six {
 		SAssetsHandle source;
 		float volume = 1.0f;
 		bool is_loop = false;
-		bool is_imme = true;
+		bool is_imme = false;
 	public:
 		SAudioSource(const std::string& audioPath) {
 			source = SAssetsManager::GetInstance().LoadAsset(audioPath);

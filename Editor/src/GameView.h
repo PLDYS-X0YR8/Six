@@ -46,6 +46,7 @@ namespace SixEditor {
 		// ★ 内嵌模式: 消费"用户点了 Game View 画面"这个请求
 		//   (一次性 —— 消费掉就清掉, 免得一直重复激活)
 		bool ConsumeRuntimeFocusRequest();
+		void OnEvent(Six::SEvent& e) override {};
 	private:
 		Six::SViewport* m_viewport = nullptr;
 		ImVec2 m_gameViewSize = ImVec2(0.0f, 0.0f);

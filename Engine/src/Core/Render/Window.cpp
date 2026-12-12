@@ -5,6 +5,9 @@
 #include <glfw3.h>
 #include "../Event/Event.h"
 #include "../Event/EventBus.h"
+#include <stb_image.h>
+#include "IconLoader.h"
+#include "../Log.h"
 
 namespace Six {
 	namespace {
@@ -189,6 +192,50 @@ namespace Six {
 	}
 	void SWindow::SetTitle(std::string t){
 		m_data.title = t;
+	}
+	void SWindow::SetIcon(const std::vector<SPath>& iconPaths)
+	{
+		if (!m_window || iconPaths.empty()) return;
+
+		// ★ 先全部解码到自己的缓冲里, 再一次性交给 GLFW:
+		//   GLFW 只认 raw RGBA, 而且会立刻把像素拷进它自己的 icon 里。
+		//   之前的问题(两个):
+		//     ① images 预分配的是【路径数】, 所以加载失败也照样把
+		//        width=0/pixels=null 的空图塞进去, if (!images.empty()) 永远成立
+		//        -> 窗口图标其实根本没设上;
+		//     ② 成功/失败都没有日志 -> 只看到"打算加载哪个路径", 看不到结果,
+		//        失败是纯静默的。
+		std::vector<SIconImage> images;      // 持有像素: 必须活到 glfwSetWindowIcon 之后
+		int okCount = 0;
+		for (const auto& p : iconPaths) {
+			std::string err;
+			auto loaded = LoadIconFile(p, err);
+			if (loaded.empty()) {
+				SIX_ERROR(SFORMAT("图标加载失败: {0} ({1})", p.string(), err), "Window");
+				continue;
+			}
+			for (const auto& img : loaded) {
+				SIX_DEBUG(SFORMAT("图标加载成功: {0} ({1}x{2})", p.string(), img.width, img.height), "Window");
+				images.push_back(img);
+				++okCount;
+			}
+		}
+		if (images.empty()) {
+			SIX_WARNING("没有任何图标加载成功, 窗口将使用系统默认图标", "Window");
+			return;
+		}
+		// 只把【成功解码】的图交给 GLFW —— 数量必须等于实际有效的张数
+		std::vector<GLFWimage> glfwImages;
+		glfwImages.reserve(images.size());
+		for (auto& img : images) {
+			GLFWimage g{};
+			g.width = img.width;
+			g.height = img.height;
+			g.pixels = img.rgba.data();
+			glfwImages.push_back(g);
+		}
+		glfwSetWindowIcon(m_window, (int)glfwImages.size(), glfwImages.data());
+		SIX_INFO(SFORMAT("窗口图标设置完成: {0} 张", okCount), "Window");
 	}
 	const SWindow::SWindowData& SWindow::GetData() const{
 		return m_data;

@@ -28,6 +28,11 @@ namespace Six {
 	private:
 		// ★ is_trigger 变了 -> 拆掉旧的 body/trigger 按新类型重建
 		void RebuildColliderObject(SEntity* entity, SColliderComponent* coll);
+		void MakeScene();
+		// ★ 清掉【本场景】在 Bullet 世界里的所有物理对象(body/trigger/collider),
+		//   并把组件上的 ID 归零。场景切换时用: 物理世界是进程级单例,
+		//   同一时刻只该有一个场景的物理在里面。
+		void ClearScene();
 		std::vector<SColliderComponent*> CollectColliders();
 		glm::vec3 gravity = glm::vec3(0.f, -9.8f, 0.f);
 	};

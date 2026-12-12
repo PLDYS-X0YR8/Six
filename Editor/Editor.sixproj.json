@@ -1,8 +1,8 @@
 {
     "Assets Path": "./assets",
     "Config Path": "./conf",
-    "Scene Path": "./assets/scenes",
     "Engine Version": "1.0.1",
     "Entry Point": "Scene",
-    "Project Name": "Editor"
+    "Project Name": "Editor",
+    "Scene Path": "./assets/scenes"
 }

@@ -5,31 +5,33 @@ namespace SixEditor {
 		if (m_open) {
 			if (ImGui::Begin("Hierarchy", &m_open)) {
 				if (ImGui::TreeNodeEx("Scene", ImGuiTreeNodeFlags_DefaultOpen, "Scene")) {
+					if (!m_scene) {
+						m_scene = Six::SGetApp()->GetActiveScene();
+					}
 					auto* selected = SEContext::Get().selected;
-					auto asc = Six::SGetApp()->GetActiveScene();
-					if (!selected && asc) {
-						SEContext::Get().selected = asc;
+					if (!selected && m_scene) {
+						SEContext::Get().selected = m_scene;
 					}
 
 					if (ImGui::BeginPopupContextWindow("HierarchyContext", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems)) {
-						if (asc != nullptr) {
+						if (m_scene != nullptr) {
 							if (ImGui::MenuItem("Create Positioned Entity")) {
-								auto* newEntity = asc->CreateChild("New Entity");
+								auto* newEntity = m_scene->CreateChild("New Entity");
 								newEntity->CreateComponent<Six::STransform>();
 							}
 							if (ImGui::MenuItem("Create Logical Entity")) {
-								auto* newEntity = asc->CreateChild("New Entity");
+								auto* newEntity = m_scene->CreateChild("New Entity");
 							}
 						}
 						ImGui::EndPopup();
 					}
-					if (asc != nullptr) {
-						for (auto& e : asc->GetChildren()) {
-							DrawEntityTree(asc, e);
+					if (m_scene != nullptr) {
+						for (auto& e : m_scene->GetChildren()) {
+							DrawEntityTree(m_scene, e);
 						}
 					}
 					if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered()) {
-						if (asc) SEContext::Get().selected = asc;
+						if (m_scene) SEContext::Get().selected = m_scene;
 					}
 					ImGui::TreePop();
 				} // 结束 TreeNodeEx
@@ -47,6 +49,19 @@ namespace SixEditor {
 
 			} // 结束 Begin
 			ImGui::End();
+		}
+	}
+
+	void SEHierarchy::OnEvent(Six::SEvent& e)
+	{
+		if (e.is<Six::SSceneLoadedEvent>())
+		{
+			auto& signal = static_cast<Six::SSceneLoadedEvent&>(e);
+			if (auto scene = signal.GetScene())
+			{
+				SIX_DEBUG(SFORMAT("Hierarchy received scene loaded event: {}", scene->GetName()),"Debug");
+				m_scene = scene;
+			}
 		}
 	}
 

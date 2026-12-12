@@ -6,7 +6,7 @@
 #include <format>
 #include <random>
 #include <Core/Render/MeshLoader.h>
-
+#include "Core/Event/Signal.h"
 namespace SixEditor {
 
     bool SEditorApp::OnInit() {
@@ -30,11 +30,9 @@ namespace SixEditor {
             }
         }
 
-        // 4. 容错兜底：找不到就默认用第一个场景
         if (!targetSceneTree && !scenes.empty()) {
             targetSceneTree = scenes[0];
-            std::cerr << "[Editor] 找不到对应的 EntryPoint: " << entry
-                << "，自动回退到第一个场景: " << targetSceneTree->GetName() << std::endl;
+			SIX_ERROR(SFORMAT("[Editor] 找不到对应的 EntryPoint: {}，自动回退到第一个场景: {}", entry, targetSceneTree->GetName()),"Editor");
         }
 
         // 5. 构建实体树
@@ -43,18 +41,15 @@ namespace SixEditor {
         if (targetSceneTree) {
             scene = targetSceneTree->BuildScene(entry);
             if (!scene) {
-                std::cerr << "[Editor] 场景树建实体树失败" << std::endl;
+				SIX_ERROR(SFORMAT("[Editor] 场景树建实体树失败: {}", entry), "Editor");
                 return false;
             }
             // 此时 scene 就是生成出来的根节点了
         }
         else {
-            std::cerr << "[Editor] 项目中没有可用的场景树！" << std::endl;
+			SIX_ERROR("[Editor] 项目中没有可用的场景树！", "Editor");
             return false;
         }
-        // ★ scale 0.45 -> 茶壶 2.9m 宽 / 1.4m 高。
-        //   ★ 之前用 0.1(0.64m 宽): 相机在 30m 外就只剩 13px,
-        //     白 albedo + 阳光 intensity 3 直接糊成白团, 而且是亚像素 -> 一闪一闪。
         auto teapotMesh = Six::SMeshLoader::Load(Six::SPath("#Mesh/teapot.obj"), false, 0.3f);
         auto teapotMat  = Six::SMaterial::MakeDefault();
         if (!teapotMesh || !teapotMat) {
@@ -149,6 +144,10 @@ namespace SixEditor {
         m_panels["Project Setting"]->SetOpen(false);
         SyncPanelVisibility();
         m_inited = ok;
+        // ★ 主动回放等待队列: 建场景时发的 SSceneLoadedEvent 是在 app 初始化完之前
+        //   派发的(被总线排队了), 而 Hierarchy 面板这时才刚建好 -> 这里回放一次,
+        //   面板才收得到(否则要等到下一次 Dispatch 才触发, 不碰鼠标就一直没有)。
+        Six::SEventBus::Get().FlushWaiting();
         return ok;
     }
 
@@ -268,6 +267,29 @@ namespace SixEditor {
         if (ImGui::BeginMenuBar()) {
             if (ImGui::BeginMenu("File")) {
                 if (ImGui::MenuItem("Exit")) m_running = false;
+                if (ImGui::MenuItem("Open Scene Tree")) {
+					const std::string filePath = Six::SUtils::FileDialog(
+                        L"Open Scene Tree",
+                        L"Six Asset (*.sixasset.json)\0*.sixasset.json\0Six Asset-Legacy (*.sixassets.json)\0*.sixassets.json\0All Files (*.*)\0*.*\0"
+                    );
+                    SIX_DEBUG(SFORMAT("Path:{}", filePath),"Debug");
+                    if(!filePath.empty()){
+                        auto handle = Six::SAssetsManager::GetInstance().LoadAsset(filePath);
+                        if (!handle.IsValid()) SIX_ERROR("handle invalid", "Editor");
+                        else {
+                            auto sceneTree = Six::SAssetsManager::GetInstance().GetAssetAs<Six::SSceneTree>(handle.uuid);
+                            if (!sceneTree) SIX_ERROR("asset is not a scene tree", "Editor");
+                            else {
+                                auto* scene = sceneTree->BuildScene(sceneTree->GetName());
+                                if (!scene) SIX_ERROR("build scene failed", "Editor");
+                                else {
+                                    AddSceneToRoot(scene);
+                                    SetActiveScene(scene->GetName());
+                                }
+                            }
+                        }
+                    }
+                }//TODO
                 ImGui::Separator();
                 if (ImGui::MenuItem("Project Settings")) {
                     m_panels["Project Setting"]->SetOpen(true);
@@ -291,6 +313,7 @@ namespace SixEditor {
                         SyncPanelVisibility();   // preset 里没列出的面板保持关闭
                     }
                 }
+                if (ImGui::MenuItem("Close All Panels")) CloseAll();
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("Testing")) {
@@ -376,15 +399,15 @@ namespace SixEditor {
 
     void SEditorApp::OnEvent(Six::SEvent& e)
     {
-        if (e.is<Six::SSignalEvent>())
+        if (e.is<Six::SSceneLoadedEvent>())
         {
-            auto& signal = static_cast<Six::SSignalEvent&>(e);
-            if (signal.GetInfo() == SSIG_RenderSystemAdded)
+            auto& signal = static_cast<Six::SSceneLoadedEvent&>(e);
+            if (auto scene = signal.GetScene())
             {
                 auto* gameview = static_cast<SEGameView*>(m_panels["Game View"]);
                 if (gameview)
                 {
-                    signal.GetSender<Six::SRenderSystem>()->SetViewport(gameview->GetViewport());
+                    scene->GetSystem<Six::SRenderSystem>()->SetViewport(gameview->GetViewport());
                 }
             }
         }

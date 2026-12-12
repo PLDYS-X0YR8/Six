@@ -49,15 +49,29 @@ namespace SixEditor {
 
                     ImGui::Text("Project Entry Point");
                     ImGui::SameLine();
-                    static int idx = 0;
-                    auto scenes = Six::SGetApp()->GetScenes();
+                    static int idx = -1;
+                    // ★ 用【场景资产列表】, 不是运行时实体列表(SGetApp()->GetScenes()):
+                    //   实体列表只有"已经建出来的场景", 启动时只有 Entry Point 那一个;
+                    //   资产列表才是 Scene Path 目录下扫到的全部场景。
+                    auto& scenes = Six::SGetProject()->GetSetting()->GetScenes();
                     if (!scenes.empty()) {
-                        if (idx >= scenes.size()) idx = 0;
+                        if (idx < 0) {
+                            // 首次渲染: 让下拉框对齐当前 Entry Point(否则永远停在第一项)
+                            const std::string& entry = Six::SGetProject()->GetSetting()->GetEntryPoint();
+                            idx = 0;
+                            for (int i = 0; i < static_cast<int>(scenes.size()); ++i) {
+                                if (scenes[i] && scenes[i]->GetName() == entry) { idx = i; break; }
+                            }
+                        }
+                        if (idx >= static_cast<int>(scenes.size())) idx = 0;
                         auto getSceneName = [](void* data, int index) -> const char* {
-                            auto& sceneList = *(static_cast<std::vector<Six::SEntity*>*>(data));
+                            auto& sceneList = *(static_cast<std::vector<std::shared_ptr<Six::SSceneTree>>*>(data));
                             return sceneList[index]->GetName().c_str();
                             };
                         if (ImGui::Combo("##scenes", &idx, getSceneName, &scenes, static_cast<int>(scenes.size()))) {
+                            // ★ 写回的是【资产名】(SSceneTree::GetName() == json 的 "asset-name"),
+                            //   引擎加载时就是拿资产名跟 Entry Point 比对(SEditorApp.cpp 里
+                            //   sceneTree->GetName() == entry), 写实体名会对不上。
                             *Six::SGetProject()->GetSetting()->GetEntryPointP() = scenes[idx]->GetName();
                         }
                     }

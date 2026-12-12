@@ -1,5 +1,6 @@
 #pragma once
 #include "spch.h"
+#include "../Assets/FileSystem.h"
 #include <glm/glm.hpp>
 
 struct GLFWwindow;
@@ -48,6 +49,7 @@ class SGraphicsContext;
 		void SetWidth(int w);
 		void SetHeight(int h);
 		void SetTitle(std::string t);
+		void SetIcon(const std::vector<SPath>& iconPaths);
 		const SWindowData& GetData() const;
 		SWindowData& GetData();
 

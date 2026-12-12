@@ -12,5 +12,9 @@ namespace Six {
 		}
 
 		void SIXAPI BeepSound(int HZ,int time=500);
+		std::string SIXAPI FileDialog(const std::string& title, const std::string& filter);
+		std::string SIXAPI FileDialog(const std::wstring& title, const std::wstring& filter);
+		std::string SIXAPI FileDialog(const char* title, const char* filter);
+		std::string SIXAPI FileDialog(const wchar_t* title, const wchar_t* filter);
 	}
 }

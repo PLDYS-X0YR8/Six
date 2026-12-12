@@ -54,3 +54,13 @@ namespace Six {
 //   content 里如果有逗号, 整个表达式要用括号包起来 —— 预处理器不认字符串字面量里的逗号
 #define SIXLOG(level, content, category) \
     Six::Log(level, content, category, __FILE__, __LINE__)
+#define SIX_DEBUG(content, category) \
+    Six::Log(Six::SLogLevel::Debug, content, category, __FILE__, __LINE__)
+#define SIX_INFO(content, category) \
+    Six::Log(Six::SLogLevel::Info, content, category, __FILE__, __LINE__)
+#define SIX_WARNING(content, category) \
+    Six::Log(Six::SLogLevel::Warning, content, category, __FILE__, __LINE__)
+#define SIX_ERROR(content, category) \
+    Six::Log(Six::SLogLevel::Error, content, category, __FILE__, __LINE__)
+#define SIX_FATAL(content, category) \
+    Six::Log(Six::SLogLevel::Fatal, content, category, __FILE__, __LINE__)

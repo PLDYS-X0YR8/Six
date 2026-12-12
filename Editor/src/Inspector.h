@@ -10,5 +10,6 @@ namespace SixEditor {
 	public:
 		void Render() override;
 		const char* GetTitle() override { return "Inspector"; }
+		void OnEvent(Six::SEvent& e) override {};
 	};
 }

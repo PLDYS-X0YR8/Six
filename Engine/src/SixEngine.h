@@ -51,6 +51,8 @@
 	#define M_INPUT  Six::SInput::Get()
 	#define M_RENDER  Six::SRenderer::Get()
 	#define M_PHYSICS  Six::SPhysics::Get()
+	#define M_EVENTBUS  Six::SEventBus::Get()
+	#define M_ASSETSMANAGER  Six::SAssetsManager::GetInstance()
 	#define M_APP    (*Six::SGetApp())
 	#define M_PROJ    (*Six::SAppContext::Project())
 	#define M_ACTIVE    (Six::SGetApp()->GetActiveScene())

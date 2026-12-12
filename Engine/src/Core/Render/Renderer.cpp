@@ -41,7 +41,11 @@ namespace Six {
             command.material->shader->SetUniform("uDLightCount", (int)linfo.dirLights.size());
             command.material->shader->SetUniform("uViewPos", cinfo.pos);
             for (size_t i = 0; i < linfo.dirLights.size(); i++) {
-                command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].direction", linfo.dirLights[i]->GetOwner()->GetComponent<STransform>()->GetForward());
+                // ★ 方向光方向 = 实体 Transform 的 forward; 没挂 Transform 的光源要跳过(否则空指针)
+                auto* lightOwner = linfo.dirLights[i]->GetOwner();
+                auto* lightTr = lightOwner ? lightOwner->GetComponent<STransform>() : nullptr;
+                if (!lightTr) continue;
+                command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].direction", lightTr->GetForward());
                 command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].intensity", linfo.dirLights[i]->intensity);
                 command.material->shader->SetUniform("uDLights["+std::to_string(i) + "].color", linfo.dirLights[i]->color);
             }
@@ -90,7 +94,11 @@ namespace Six {
             command.material->shader->SetUniform("uDLightCount", (int)light.dirLights.size());
             command.material->shader->SetUniform("uViewPos", cam.pos);
             for (size_t i = 0; i < light.dirLights.size(); i++) {
-                command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].direction", light.dirLights[i]->GetOwner()->GetComponent<STransform>()->GetForward());
+                // ★ 方向光方向 = 实体 Transform 的 forward; 没挂 Transform 的光源要跳过(否则空指针)
+                auto* lightOwner = light.dirLights[i]->GetOwner();
+                auto* lightTr = lightOwner ? lightOwner->GetComponent<STransform>() : nullptr;
+                if (!lightTr) continue;
+                command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].direction", lightTr->GetForward());
                 command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].intensity", light.dirLights[i]->intensity);
                 command.material->shader->SetUniform("uDLights[" + std::to_string(i) + "].color", light.dirLights[i]->color);
             }
