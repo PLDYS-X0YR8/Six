@@ -2,7 +2,7 @@
 
 <div align="center">
 	<!-- ⚠️ 请确保项目根目录下有 images 文件夹，里面放 logo6.png -->
-	<img src="images/logo6.png" width="200" alt="SixEngine Logo" />
+	<img src="Engine/builtins/Icon/logo128.png" width="200" alt="SixEngine Logo" />
 	<p align="center">A modern C++ 3D game engine built from scratch.<br>从零手搓的现代 C++ 3D 游戏引擎</p>
 	<p align="center">
 	    <a href="https://space.bilibili.com/3546939100498791" target="_blank">
@@ -17,6 +17,9 @@
 	</p>
 </div>
 
+## 项目介绍 / Introduce
+
+`SixEngine`是~~一坨我和AI凑一起拉的史~~一个还在开发中的小型3d引擎
 
 ## Features / 项目特性
 
@@ -27,6 +30,7 @@
 *   **资产管理系统**：实现基础的 `AssetsManager` 与跨平台路径解析（`SPath`），支持 Json 序列化。
 *   **输入系统**：封装了支持平滑插值（Gravity/Sensitivity）的 Input Axis 系统。
 *   **物理系统**：目前支持 Bullet，已实现添加刚体及初步物理模拟。
+*   **音频系统**：底层为 miniaudio ,能够播放音频
 
 ## Platform / 平台支持
 
@@ -199,3 +203,20 @@ int main(int argc, char** argv) {
 ## 开发日志
 
 无...
+
+## 反馈和问题
+
+请提交[issue](https://github.com/PLDYS-X0YR8/Six/issues)以反馈意见、提出请求或报告 bug。请先搜索以避免重复提交。
+
+你可以通过观看[ItYu5](https://space.bilibili.com/3546939100498791?spm_id_from=333.788.0.0)的视频(其实并没有)来了解此引擎并打赏
+
+## 优势与不足
+**优势:**没有优势就是最大的优势
+**不足:**你想说什么就说什么吧...
+
+它**不是**一款幻想中的游戏引擎，更不是Unity的平替。它的目标平台不是移动端或 VR，目前他不是为任何游戏制作的
+
+**为什么选择 此引擎：**说实话,你完全没必要品尝这坨没拉完的史
+
+
+

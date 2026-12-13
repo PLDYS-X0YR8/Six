@@ -98,7 +98,7 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ModuleDefinitionFile>src\Core\Render\glfw_exports.def</ModuleDefinitionFile>
       <AdditionalLibraryDirectories>E:\Six\SixEngine\vendor\libs;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>glfw3.lib;BulletDynamicsd.lib;BulletCollisiond.lib;LinearMathd.lib;opengl32.lib;assimp-vc143-mtd.lib;zlibd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>glfw3.lib;BulletDynamics.lib;BulletCollision.lib;LinearMath.lib;opengl32.lib;assimp-vc145-mt.lib;zlib.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>

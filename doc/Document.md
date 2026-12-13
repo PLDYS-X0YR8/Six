@@ -1,61 +1,64 @@
 # Six文档
-本文档作为Six pre-alpha v0.0.4版本的说明文档。
+本文档作为Six alpha v0.1.0版本的说明文档。
        
 ## 目录
 
 0. [项目介绍](../README.md)
-1. [历史/里程碑](#1-历史)
+
+1. [历史/里程碑](./History.md)
+
 2. [快速开始](#2-快速开始)
+
 3. [核心架构](#3-核心架构)
+
 4. [后续计划 (TODO)](#4-后续计划-todo)
        
----
+## 2 快速开始
 
-## 1. 历史
+```c++
+#include <SixEngine.h>
+using Six;
+class App:public SApplication{
+    bool OnInit() override;
+    void OnUpdate() override;
+    void OnShutdown() override;
+    bool ShouldClose() override;
+};
 
-以下是 SixEngine 主要的开发里程碑：
-       
-### v0.0.1：起点
-*   **图形起步**：完成了 OpenGL 的基础封装（VAO/VBO/EBO），跑通了第一个带贴图和光照的立方体。
-*   **编辑器雏形**：集成 Dear ImGui 与 DockSpace，实现了基础的布局系统。
-*   **架构确立**：引入了实体组件系统（`SEntity` / `SComponent` / `SSystem` / `SProgram`）。
-*   **资产系统落地**：实现 `SAssetsManager`，支持通过 `.sixasset.json` 数据驱动加载 Assimp 解析的 3D 模型（GLTF/OBJ）。
-### v0.0.2：引擎架构初步成型 
-*   **多视口与输入隔离**：实现 `SViewport`（FBO），支持编辑器 UI 与 Game View 画面的彻底分离；重写了输入系统，实现了 Editor 与 Runtime 环境的焦点隔离。
-*   **物理系统初步接入**：封装 `SPhysicsAPI` 接入 Bullet Physics。创造性地使用**增量回写**机制，解决了物理引擎与上层逻辑抢夺 Transform 修改权的问题。
-### v0.0.3：引擎进一步发展 
-- **物理系统进一步接入**：加入对不同碰撞体的支持，加入 `SCollider` 系列组件，加入对触发器的支持。
+class Log:public SLogger{
+    void Clear() override;
+	void Send(Six::SLogLevel level, const std::string& content, const std::string& category, const std::string& filename,const std::string& time, int line) override;
+	void Send(Six::SLogMessage message) override;
+};
 
-- **加载场景树**：实例化场景文件，以加强引擎的灵活性。
-  
-- **新增常用工具库**：增加常用工具RandomAt与BeepSound
+bool App::OnInit(){
+    // 一些逻辑,在引擎开始时运行
+    return true;
+}
 
-### v0.0.4：加入音频(当前版本)
+void App::OnUpdate(){
+    // 一些操作
+}
 
-- **新增音频系统**：加入**音频系统**，实现对音频的控制与播放、加载等
-- **优化编辑器**：加强`Hierarchy`与`Inspector`的能力，支持物体操作，添加组件、脚本、系统等
+void App::OnShutdown(){
+    // 一些操作
+}
 
-------
+void App::ShouldClose(){
+    auto* win = GetWindow();
+	return (win && win->ShouldClose()) || !m_running;
+}
 
-> 注:以下0.0.x为小版本,更新内容小
+SApplication* CreateApplication() {
+    return new App();
+}
+SLogger* CreateLogger() {
+    return new Log();
+}
 
-##### v0.0.5：中文资产支持
+int main(){
+    return Six::RunApplication();
+}
+```
 
-##### v0.0.6：PhysicsSystem增加gravity调节,playercontroller滚轮调速
-
-##### v0.0.7:加强编辑器对脏标的支持
-
-##### v0.0.8:项目加入`Scene Path`条目,可直接通过加载项目来自动加载场景
-
-##### v0.0.9(当前版本):
-
- - `File`面板下添加打开项目菜单
- - 修改场景加载逻辑
- - 添加编辑器图标
-
-#### v0.1.0(TODO,第一个ALPHA版):
-
- - 更新**Github Release**
- - 修复各包的Release错误
- - 制作**第一个介绍视频**
-
+此代码为一个SixEngine程序的基本代码
