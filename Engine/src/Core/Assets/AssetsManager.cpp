@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../Log.h"
 #include "AssetsManager.h"
 #include "Json.h"
 #include <iostream>
@@ -51,12 +52,12 @@ namespace Six {
 		// 先读文件头认类型: 资产文件用 "asset-type" 声明自己是什么
 		Json js;
 		if (!SLoadJS(path, js) || !js.is_object()) {
-			std::cerr << "[Assets] Failed to load: " << key << std::endl;
+			SIX_ERROR(std::string("[Assets] Failed to load: ") + key, "Assets");
 			return {};
 		}
 		const SAssetsType type = SAssetsTypeFromName(js.value("asset-type", std::string()));
 		if (type == SAssetsType::Unknown) {
-			std::cerr << "[Assets] Asset file doesn't specify \"asset-type\" (or unrecognized type): " << key << std::endl;
+			SIX_ERROR(std::string("[Assets] Asset file doesn't specify \"asset-type\" (or unrecognized type): ") + key, "Assets");
 			return {};
 		}
 		// ★ 优先走"建空壳 -> 调资产自己的 Load(path)"这条路:
@@ -66,7 +67,7 @@ namespace Six {
 		if (cf != m_Creators.end() && cf->second) {
 			std::shared_ptr<SAsset> asset = cf->second();
 			if (!asset) {
-				std::cerr << "[Assets] Creator failed for type " << SAssetsTypeName(type) << ": " << key << std::endl;
+				SIX_ERROR(std::string("[Assets] Creator failed for type ") + SAssetsTypeName(type) + ": " + key, "Assets");
 				return {};
 			}
 			asset->Type = type;
@@ -75,7 +76,7 @@ namespace Six {
 			SPath p = path;
 			if (!asset->Load(p)) {
 				asset->LoadState = SAssetsLoadState::Error;
-				std::cerr << "[Assets] Asset load failed: " << key << std::endl;
+				SIX_ERROR(std::string("[Assets] Asset load failed: ") + key, "Assets");
 				return {};
 			}
 			asset->LoadState = SAssetsLoadState::Loaded;
@@ -85,7 +86,7 @@ namespace Six {
 		// 回退: 老的"一次性 loader"路径(自己读盘 + 自己造对象)
 		auto lf = m_Loaders.find(type);
 		if (lf == m_Loaders.end() || !lf->second) {
-			std::cerr << "[Assets] No creator/loader registered for type " << SAssetsTypeName(type) << ": " << key << std::endl;
+			SIX_ERROR(std::string("[Assets] No creator/loader registered for type ") + SAssetsTypeName(type) + ": " + key, "Assets");
 			return {};
 		}
 

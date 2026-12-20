@@ -53,6 +53,7 @@ namespace Six {
 		std::vector<bool>        GetConfigBoolArrayIn (const std::string& configName, const std::string& key, const std::vector<bool>& fallback = {}) const;
 		// ★ 跨所有配置集的所有 key
 		std::vector<std::string> GetAllConfigKeys() const;
+		std::vector<std::string> GetAllConfigNames() const;
 		std::string GetMeta(const std::string& key, const std::string& fallback = "") const;
 
 		bool Save() const;

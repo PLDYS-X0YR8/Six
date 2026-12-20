@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../Log.h"
 #include "ProjectSetting.h"
 #include "ProjectConf.h"
 #include "Core/Render/Shader.h"
@@ -112,7 +113,7 @@ namespace Six {
 			}
 			std::sort(confFiles.begin(), confFiles.end());
 			if (confFiles.empty()) {
-				std::cerr << "[ProjectSetting] 配置目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
+				SIX_WARNING(std::string("配置目录里没有 *.sixassets.json: ") + Six::SPathToUtf8(dir), "ProjectSetting");
 			}
 			auto& mgr = Six::SAssetsManager::GetInstance();
 			mgr.RegisterCreator(Six::SAssetsType::Config, &SProjConfig::Create);
@@ -122,17 +123,18 @@ namespace Six {
 				const auto handle = mgr.LoadAsset(confPath);
 				auto conf = mgr.GetAssetAs<SProjConfig>(handle.uuid);
 				if (!conf) {
-					std::cerr << "[ProjectSetting] 配置资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
+					SIX_ERROR(std::string("配置资产加载失败: ") + Six::SPathToUtf8(f), "ProjectSetting");
 					continue;
 				}
 				// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
 				if (!conf->Load(confPath)) {
-					std::cerr << "[ProjectSetting] 配置资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
+					SIX_ERROR(std::string("配置资产读取失败: ") + Six::SPathToUtf8(f), "ProjectSetting");
 					continue;
 				}
 				conf->LoadState = Six::SAssetsLoadState::Loaded;
 				m_impl->configs.push_back(conf);
 			}
+			SIX_INFO(SFORMAT("配置集加载完成: {} 个", m_impl->configs.size()), "ProjectSetting");
 		}
 		const std::string scnDir = js.value("Scene Path", std::string("./scenes"));
 		{
@@ -147,7 +149,7 @@ namespace Six {
 			}
 			std::sort(scnFiles.begin(), scnFiles.end());
 			if (scnFiles.empty()) {
-				std::cerr << "[ProjectSetting] 场景目录里没有 *.sixassets.json: " << Six::SPathToUtf8(dir) << std::endl;
+				SIX_WARNING(std::string("场景目录里没有 *.sixassets.json: ") + Six::SPathToUtf8(dir), "ProjectSetting");
 			}
 			auto& mgr = Six::SAssetsManager::GetInstance();
 			mgr.RegisterCreator(Six::SAssetsType::SceneTree, &SSceneTree::Create);
@@ -157,17 +159,18 @@ namespace Six {
 				const auto handle = mgr.LoadAsset(scnPath);
 				auto scn = mgr.GetAssetAs<SSceneTree>(handle.uuid);
 				if (!scn) {
-					std::cerr << "[ProjectSetting] 场景资产加载失败: " << Six::SPathToUtf8(f) << std::endl;
+					SIX_ERROR(std::string("场景资产加载失败: ") + Six::SPathToUtf8(f), "ProjectSetting");
 					continue;
 				}
 				// Manager 里可能已经有这个路径的缓存(重新 Load 时), 再读一次盘保证内容是最新的
 				if (!scn->Load(scnPath)) {
-					std::cerr << "[ProjectSetting] 场景资产读取失败: " << Six::SPathToUtf8(f) << std::endl;
+					SIX_ERROR(std::string("场景资产读取失败: ") + Six::SPathToUtf8(f), "ProjectSetting");
 					continue;
 				}
 				scn->LoadState = Six::SAssetsLoadState::Loaded;
 				m_impl->scenes.push_back(scn);
 			}
+			SIX_INFO(SFORMAT("场景资产加载完成: {} 个", m_impl->scenes.size()), "ProjectSetting");
 		}
 
 		// 重新加载 -> 之前的物化缓存作废
@@ -222,13 +225,12 @@ namespace Six {
 			Six::SPath p(f);
 			const auto handle = mgr.LoadAsset(p);
 			if (!handle.IsValid()) {
-				std::cerr << "[ProjectSetting] 资产加载失败: " << f.string() << std::endl;
+				SIX_ERROR(std::string("资产加载失败: ") + f.string(), "ProjectSetting");
 				continue;
 			}
 			++ok;
 		}
-		std::cout << "[ProjectSetting] 资产加载完成: " << ok << "/" << assetFiles.size()
-			<< " (目录 " << dir.string() << ")" << std::endl;
+		SIX_INFO(SFORMAT("资产加载完成: {}/{} (目录 {})", ok, assetFiles.size(), Six::SPathToUtf8(dir)), "ProjectSetting");
 		return ok > 0;
 	}
 
@@ -322,14 +324,14 @@ namespace Six {
 		if (!m_impl->projFile.empty()) {
 			Json js;
 			if (!SLoadJS(SPath(m_impl->projFile), js) || !js.is_object()) {
-				std::cerr << "[ProjectSetting] 保存失败(读): " << m_impl->projFile << std::endl;
+				SIX_ERROR(std::string("保存失败(读): ") + m_impl->projFile, "ProjectSetting");
 				ok = false;
 			} else {
 				js["Project Name"] = m_impl->name;
 				js["Entry Point"] = m_impl->entryPoint;
 				js["Assets Path"] = m_impl->assetsPath.path_str;
 				if (!SDumpJS(SPath(m_impl->projFile), js)) {
-					std::cerr << "[ProjectSetting] 保存失败(写): " << m_impl->projFile << std::endl;
+					SIX_ERROR(std::string("保存失败(写): ") + m_impl->projFile, "ProjectSetting");
 					ok = false;
 				}
 			}
@@ -356,7 +358,7 @@ namespace Six {
 			const std::string& file = fc.first;
 			Json js;
 			if (!SLoadJS(SPath(file), js) || !js.is_object()) {
-				std::cerr << "[ProjectSetting] 保存失败(读): " << file << std::endl;
+				SIX_ERROR(std::string("保存失败(读): ") + file, "ProjectSetting");
 				ok = false;
 				continue;
 			}
@@ -365,8 +367,30 @@ namespace Six {
 			if (!js.contains("items") || !js["items"].is_object()) js["items"] = Json::object();
 			for (const auto& kv : fc.second) js["items"][kv.first] = kv.second;
 			if (!SDumpJS(SPath(file), js)) {
-				std::cerr << "[ProjectSetting] 保存失败(写): " << file << std::endl;
+				SIX_ERROR(std::string("保存失败(写): ") + file, "ProjectSetting");
 				ok = false;
+			}
+		}
+
+		// ---- 3. ★ 每个配置集自己的物化改动 -> 写回它自己的文件 ----
+		//   上面的分组写回是【平铺】语义(key -> 来源文件);
+		//   这里走的是【按配置集】语义: 在 UI 里改的是哪个配置集的哪一项,
+		//   就写回哪个配置集自己的文件, 不会串到别的配置集。
+		for (const auto& conf : m_impl->configs) {
+			if (!conf) continue;
+			if (!conf->HasPendingChanges()) continue;
+			std::string err;
+			if (!conf->ApplySlots(&err)) {
+				SIX_ERROR(std::string("配置集解析失败: ") + err, "ProjectSetting");
+				ok = false;
+				continue;
+			}
+			if (!SDumpJS(conf->GetPath(), conf->GetJson())) {
+				SIX_ERROR(std::string("保存失败(写): ") + conf->GetPath().ToString(), "ProjectSetting");
+				ok = false;
+			}
+			else {
+				SIX_INFO(std::string("配置集已写回: ") + conf->GetPath().ToString(), "ProjectSetting");
 			}
 		}
 		return ok;
@@ -423,6 +447,17 @@ namespace Six {
 		for (const auto& conf : m_impl->configs) {
 			if (!conf) continue;
 			for (const auto& k : conf->GetKeys()) all.push_back(k);
+		}
+		std::sort(all.begin(), all.end());
+		all.erase(std::unique(all.begin(), all.end()), all.end());
+		return all;
+	}
+	std::vector<std::string> SProjSetting::GetAllConfigNames() const
+	{
+		std::vector<std::string> all;
+		for (const auto& conf : m_impl->configs) {
+			if (!conf) continue;
+			all.push_back(conf->GetAssetName());
 		}
 		std::sort(all.begin(), all.end());
 		all.erase(std::unique(all.begin(), all.end()), all.end());

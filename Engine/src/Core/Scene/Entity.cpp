@@ -247,6 +247,14 @@ namespace Six {
 
 	void SEntity::Delete()
 	{
+		// 0. ★ 组件/程序/系统的销毁钩子:
+		//   SEntity::DeleteComponent 会调 OnDestroy, 但整棵子树被 Delete() 拆掉时
+		//   走的是 unique_ptr 析构 —— 钩子不会被调, 外部资源(音频句柄等)就泄漏了。
+		//   这里补上, 让"删实体"和"删组件"的行为一致。
+		for (auto& com : m_components) { if (com) com->OnDestroy(); }
+		for (auto& prg : m_programs) { if (prg) prg->OnDestroy(); }
+		for (auto& sys : m_systems) { if (sys) sys->OnDestroy(); }
+
 		// 1. 先把子节点全部搬出来 —— 不能在遍历 m_children 时让子节点自己改 m_children
 		//    (子节点 Delete() 会把自己从父的 m_children 里摘掉 -> 迭代器失效)
 		while (!m_children.empty()) {

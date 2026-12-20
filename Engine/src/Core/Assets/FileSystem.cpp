@@ -99,7 +99,35 @@ namespace Six {
         return {};
     }
 
+    // ★ 显式项目根覆盖 —— 编辑器打开别的项目时, 项目根要跟着切。
+    //   不覆盖的时候走 DiscoverProjectRoot() 的"从 exe 目录向上找"逻辑。
+    namespace {
+        std::filesystem::path s_projectRootOverride;
+        bool s_hasProjectRootOverride = false;
+    }
+
+    SIXAPI void SSetProjectRoot(const std::filesystem::path& root) {
+        if (root.empty()) {
+            s_projectRootOverride.clear();
+            s_hasProjectRootOverride = false;
+            return;
+        }
+        // ★ 规范化: 保证 SGetProjectRoot() 和 SResolvePath() 算出来的 base 是同一个字符串。
+        //   否则同一个资产文件会算出两个不同的绝对路径("E:\a\assets\x" vs "E:\a\.\assets\x"),
+        //   资产管理器按路径去重就会失效 -> 同一个网格被加载两次(白占一份显存)。
+        std::error_code ec;
+        auto canon = std::filesystem::weakly_canonical(root, ec);
+        s_projectRootOverride = ec ? root : canon;
+        s_hasProjectRootOverride = true;
+    }
+
+    SIXAPI bool SHasProjectRootOverride() {
+        return s_hasProjectRootOverride;
+    }
+
     SIXAPI std::filesystem::path SGetProjectRoot() {
+        // ★ 覆盖优先: 覆盖期间不再做 exe 目录发现
+        if (s_hasProjectRootOverride) return s_projectRootOverride;
         // 只发现一次(函数内 static,线程安全初始化)
         static const std::filesystem::path root = DiscoverProjectRoot();
         return root;

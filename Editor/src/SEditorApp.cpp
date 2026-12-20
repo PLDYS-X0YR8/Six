@@ -14,82 +14,29 @@ namespace SixEditor {
         Six::Registry();
 		Registry();
         Six::SGetTimer()->SetFPS(60);
-        Six::SAppContext::LoadProject("E:/Six/SixEngine/Editor/Editor.sixproj.json");
         if (!CreateMainWindow()) return false;
-        const std::string entry = Six::SGetProject()->GetEntryPoint();
-        const auto& scenes = Six::SGetProject()->GetSetting()->GetScenes();
-
-        std::shared_ptr<Six::SSceneTree> targetSceneTree = nullptr;
-
-        // 3. 在列表里按名字匹配
-        for (const auto& sceneTree : scenes) {
-            // 假设 SSceneTree 的 GetName() 能拿到资产名，或者在加载时你用文件名作为了它的标识
-            if (sceneTree && sceneTree->GetName() == entry) {
-                targetSceneTree = sceneTree;
-                break;
-            }
+        SEPanelRegistry::Get().CreateAll(m_panels);
+        for (auto& [n, p] : m_panels) {
+            if (p) p->OnInit();
         }
-
-        if (!targetSceneTree && !scenes.empty()) {
-            targetSceneTree = scenes[0];
-			SIX_ERROR(SFORMAT("[Editor] 找不到对应的 EntryPoint: {}，自动回退到第一个场景: {}", entry, targetSceneTree->GetName()),"Editor");
-        }
-
-        // 5. 构建实体树
-        // ★ scene 必须在 if 块外面声明: 下面 1000 个 teapot / 相机 / 系统都要用它
         Six::SEntity* scene = nullptr;
-        if (targetSceneTree) {
-            scene = targetSceneTree->BuildScene(entry);
-            if (!scene) {
-				SIX_ERROR(SFORMAT("[Editor] 场景树建实体树失败: {}", entry), "Editor");
-                return false;
-            }
-            // 此时 scene 就是生成出来的根节点了
+        // ★ 启动时的项目: 自动发现 —— <exe名>.sixproj.json, 没有同名就找
+        //   <项目根>/*.sixproj.json(SGetProjectFile 就是这么定的)。
+        //   找不到就以"无项目"启动: 编辑器面板照常可用, 只是没有场景。
+        const Six::SPath projFile = Six::SGetProjectFile();
+        if (projFile.ToString().empty()) {
+            SIX_WARNING("No *.sixproj.json found, starting without a project", "Editor");
         }
         else {
-			SIX_ERROR("[Editor] 项目中没有可用的场景树！", "Editor");
-            return false;
+            m_loadedproject = OpenProj(projFile, scene);
         }
-        auto teapotMesh = Six::SMeshLoader::Load(Six::SPath("#Mesh/teapot.obj"), false, 0.3f);
-        auto teapotMat  = Six::SMaterial::MakeDefault();
-        if (!teapotMesh || !teapotMat) {
-            std::cerr << "[Editor] 1000 teapot 压力测试资源加载失败"
-                << "(#Mesh/teapot.obj 或默认 shader)" << std::endl;
-            return false;
+        if (!scene) {
+            // ★ 没有项目 -> 没有场景。压力测试整块跳过(原来这里会空指针解引用)
+            SIX_WARNING("No active scene, skip the 1000-teapot stress test", "Editor");
         }
-        const int kGridSide = 32;
-        const float kSpacing = 2.2f;
-        const float kHalf = 0.5f * (kGridSide - 1) * kSpacing;
-        for (int i = 0;i < 1000;i++) {
-            auto entt = scene->CreateChild(std::format("Testing #{}", i));
-            auto trans = entt->CreateComponent<Six::STransform>();
-            const int gx = i % kGridSide;
-            const int gz = i / kGridSide;
-            // ★ y=0: 不挂刚体 -> 不会掉下来, 必须放在地面上, 不然飘在相机上方
-            trans->position = { (gx * kSpacing) - kHalf, 0.f, (gz * kSpacing) - kHalf };
-            // ★ 压力测试本体: 挂渲染资源 -> 每个实体一次 draw call
-            entt->CreateComponent<Six::SRenderRes>(teapotMesh, teapotMat);
-            // ★ 挂上实例化标记 -> RenderSystem 会把这 1000 个连续实体合成 1 批,
-            //   也就是 1 次 glDrawElementsInstanced, 而不是 1000 次。
-            entt->CreateComponent<Six::SRenderInstanceableTag>();
+        else {
+            if (!BuildStressTest(scene)) return false;
         }
-        for (auto* child : scene->GetChildren()) {
-            if (child->GetName() != "Main Camera") continue;
-            auto* camTr = child->GetComponent<Six::STransform>();
-            if (camTr) {
-                //   站在网格外(z=58, 网格最远 z=46.5), 压低到 y=12 贴地平视:
-                //   近处茶壶 ~84px 清楚看得出是茶壶, 远处一路排到地平线。
-                //   俯角 11 度 -> 视线中心落在 z=-3.8(≈原点)。
-                camTr->position = glm::vec3(0.0f, 18.0f, 40.0f);
-                camTr->rotation = glm::radians(glm::vec3(-24.0f, 0.0f, 0.0f));
-            }
-            break;
-        }
-        // ★ 临时探针 System: 挂在 Scene 上, 用来验证 Inspector 的
-        //   Enum / Vector / Dict / Func 四种形态能不能正确画出来。验证完删掉。
-        scene->CreateSystem<SReflProbe>();
-        AddSceneToRoot(scene);
-        SetActiveScene(scene->GetName());
         m_panels["Game View"] = new SEGameView();
         static_cast<SEGameView*>(m_panels["Game View"])->SetViewport(Six::SViewport::Create(1280, 720));
         const bool gameViewWindowed = Six::SGetConfigBoolIn("window", "windowed", false);
@@ -103,7 +50,11 @@ namespace SixEditor {
                 static_cast<SEGameView*>(m_panels["Game View"])->SetWindowed(false);
             }
         }
-        if (auto* rs = scene->GetSystem<Six::SRenderSystem>())
+        if (!scene) {
+            // ★ 没有项目 -> 没有场景, 没有渲染系统可挂 viewport
+            SIXLOG(Six::SLogLevel::Warning, "No active scene, no render system to bind.", "Editor");
+        }
+        else if (auto* rs = scene->GetSystem<Six::SRenderSystem>())
         {
             rs->SetViewport(static_cast<SEGameView*>(m_panels["Game View"])->GetViewport());
         }
@@ -130,18 +81,6 @@ namespace SixEditor {
         ImGui_ImplOpenGL3_Init("#version 330");
         // 注: viewport system 在 ImGui_ImplGlfw_Init 内部自动初始化
         m_imguiReady = true;
-        // ★ 日志面板 = 宿主(main.cpp 的 Six::CreateLogger)创建的 logger 实例,
-        //   同一个对象既是 ImGui 面板, 又注册成 Engine 的全局 logger ——
-        //   不注册的话 SGetLogger() 是 null, 任何 SIXLOG 调用都会空指针崩
-        {
-            auto* logger = static_cast<SixEditor::SELogWin*>(Six::CreateLogger());
-            m_panels["Logger"] = logger;
-            Six::SAppContext::SetLogger(logger);
-        }
-        m_panels["Inspector"] = new SEInspector();
-        m_panels["Hierarchy"] = new SEHierarchy();
-        m_panels["Project Setting"] = new SEProjSetting();
-        m_panels["Project Setting"]->SetOpen(false);
         SyncPanelVisibility();
         m_inited = ok;
         // ★ 主动回放等待队列: 建场景时发的 SSceneLoadedEvent 是在 app 初始化完之前
@@ -243,6 +182,144 @@ namespace SixEditor {
         }
     }
 
+    bool SEditorApp::OpenProj(const Six::SPath& path, Six::SEntity*& scn)
+    {
+        scn = nullptr;
+        // ★ LoadProject 内部会先把项目根切到新项目的目录,
+        //   否则 "Config Path" / "Scene Path" / "Assets Path" 还会按旧项目解析。
+        if (!Six::SAppContext::LoadProject(path)) {
+            SIX_ERROR(SFORMAT("Failed to load project: {}", path.ToString()), "Editor");
+            return false;
+        }
+
+        auto* project = Six::SGetProject();
+        if (!project || !project->IsLoaded()) {
+            SIX_ERROR("SGetProject() returns null or the project is not loaded", "Editor");
+            return false;
+        }
+
+        // ★ 资产要真的建出来(网格上传 GPU / 着色器编译 / 贴图解码),
+        //   所以必须在 GL context 活着的时候调 —— 主窗口建好之后才安全。
+        if (!project->LoadAssets()) {
+            SIX_WARNING("Project has no loadable assets", "Editor");
+        }
+
+        const std::string entry = project->GetEntryPoint();
+        const auto& scenes = project->GetSetting()->GetScenes();
+
+        std::shared_ptr<Six::SSceneTree> targetSceneTree = nullptr;
+        for (const auto& sceneTree : scenes) {
+            if (sceneTree && sceneTree->GetName() == entry) {
+                targetSceneTree = sceneTree;
+                break;
+            }
+        }
+
+        if (!targetSceneTree && !scenes.empty()) {
+            targetSceneTree = scenes[0];
+            SIX_ERROR(SFORMAT("No EntryPoint: {}，Back to the first scene: {}",
+                entry, targetSceneTree->GetName()), "Editor");
+        }
+
+        if (!targetSceneTree) {
+            SIX_ERROR("Have no scene tree", "Editor");
+            return false;
+        }
+
+        SIX_INFO(SFORMAT("Entry Point 场景: {} (共 {} 个场景资产)", targetSceneTree->GetName(), scenes.size()), "Editor");
+        Six::SEntity* scene = targetSceneTree->BuildScene(entry);
+        if (!scene) {
+            SIX_ERROR(SFORMAT("Failed to make scenetree: {}", entry), "Editor");
+            return false;
+        }
+
+        // ★ 旧场景必须先拆掉, 再 SetActiveScene(新场景):
+        //   SetActiveScene 遇到同名场景会【直接早退】—— 不换 m_activeScene、
+        //   也不派发 SSceneLoadedEvent —— Hierarchy 会一直指着已经删掉的旧场景。
+        UnloadActiveScene();
+        SIX_INFO(SFORMAT("旧场景已卸载, 切换到新场景: {}", scene->GetName()), "Editor");
+
+        AddSceneToRoot(scene);
+        SetActiveScene(scene->GetName());
+
+        auto it = m_panels.find("Game View");
+        if (it != m_panels.end()) {
+            auto* gv = static_cast<SEGameView*>(it->second);
+            if (gv) {
+                if (auto* rs = scene->GetSystem<Six::SRenderSystem>()) {
+                    rs->SetViewport(gv->GetViewport());
+                }
+            }
+        }
+        scn = scene;
+        return true;
+    }
+
+    // ★ 1000 茶壶压力测试: 在场景里铺一片实例化网格, 压渲染/实例化批处理。
+    //   单独拆出来是因为它只在"项目打开成功、有场景"的时候才跑。
+    bool SEditorApp::BuildStressTest(Six::SEntity* scene)
+    {
+        if (!scene) return false;
+        auto teapotMesh = Six::SMeshLoader::Load(Six::SPath("#Mesh/teapot.obj"), false, 0.3f);
+        auto teapotMat  = Six::SMaterial::MakeDefault();
+        if (!teapotMesh || !teapotMat) {
+            std::cerr << "[Editor] 1000 teapot 压力测试资源加载失败"
+                << "(#Mesh/teapot.obj 或默认 shader)" << std::endl;
+            return false;
+        }
+        const int kGridSide = 32;
+        const float kSpacing = 2.2f;
+        const float kHalf = 0.5f * (kGridSide - 1) * kSpacing;
+        for (int i = 0;i < 1000;i++) {
+            auto entt = scene->CreateChild(std::format("Testing #{}", i));
+            auto trans = entt->CreateComponent<Six::STransform>();
+            const int gx = i % kGridSide;
+            const int gz = i / kGridSide;
+            // ★ y=0: 不挂刚体 -> 不会掉下来, 必须放在地面上, 不然飘在相机上方
+            trans->position = { (gx * kSpacing) - kHalf, 0.f, (gz * kSpacing) - kHalf };
+            // ★ 压力测试本体: 挂渲染资源 -> 每个实体一次 draw call
+            entt->CreateComponent<Six::SRenderRes>(teapotMesh, teapotMat);
+            // ★ 挂上实例化标记 -> RenderSystem 会把这 1000 个连续实体合成 1 批,
+            //   也就是 1 次 glDrawElementsInstanced, 而不是 1000 次。
+            entt->CreateComponent<Six::SRenderInstanceableTag>();
+        }
+        for (auto* child : scene->GetChildren()) {
+            if (child->GetName() != "Main Camera") continue;
+            auto* camTr = child->GetComponent<Six::STransform>();
+            if (camTr) {
+                //   站在网格外(z=58, 网格最远 z=46.5), 压低到 y=12 贴地平视:
+                //   近处茶壶 ~84px 清楚看得出是茶壶, 远处一路排到地平线。
+                //   俯角 11 度 -> 视线中心落在 z=-3.8(≈原点)。
+                camTr->position = glm::vec3(0.0f, 18.0f, 40.0f);
+                camTr->rotation = glm::radians(glm::vec3(-24.0f, 0.0f, 0.0f));
+            }
+            break;
+        }
+        return true;
+    }
+
+    // ★ 拆掉当前激活场景:
+    //   End() 让 systems 收尾(物理 ClearScene / 渲染 Shutdown),
+    //   DeleteScene 把 m_activeScene 置空(避开 SetActiveScene 的同名早退),
+    //   Delete() 真正释放实体树 —— 它内部是 delete this, 之后不能再碰这个指针。
+    void SEditorApp::UnloadActiveScene()
+    {
+        auto* old = GetActiveScene();
+        if (!old) return;
+        // ★ 编辑器选中态里存的全是旧场景的实体/组件裸指针, 场景一拆就全成悬垂指针:
+        //   Inspector 每帧都读 SEContext::Get().selected -> 直接访问已释放的内存。
+        //   必须先把选中态清干净。
+        SEContext::Get().selected = nullptr;
+        SEContext::Get().pendingDeleteETT = nullptr;
+        SEContext::Get().pendingDeleteComp = nullptr;
+        SEContext::Get().pendingDeleteProg = nullptr;
+        SEContext::Get().pendingDeleteSys = nullptr;
+        SEContext::Get().renameing = nullptr;
+        old->End();
+        DeleteScene(old);
+        old->Delete();
+    }
+
     void SEditorApp::BuildDockLayout() {
         const ImGuiViewport* vp = ImGui::GetMainViewport();
 
@@ -263,9 +340,15 @@ namespace SixEditor {
 
         const ImGuiID dockspaceId = ImGui::GetID("##EditorDockSpace");
 
-        // ===== 主菜单栏 =====
         if (ImGui::BeginMenuBar()) {
             if (ImGui::BeginMenu("File")) {
+                // ★ 当前项目(打开别的项目后会跟着变) —— 顺带一个"打开成功没有"的直观反馈
+                if (m_loadedproject) {
+                    if (auto* proj = Six::SGetProject()) {
+                        ImGui::TextDisabled("Project: %s", proj->GetName().c_str());
+                        ImGui::Separator();
+                    }
+                }
                 if (ImGui::MenuItem("Exit")) m_running = false;
                 if (ImGui::MenuItem("Open Scene Tree")) {
 					const std::string filePath = Six::SUtils::FileDialog(
@@ -289,7 +372,20 @@ namespace SixEditor {
                             }
                         }
                     }
-                }//TODO
+                }
+                if (ImGui::MenuItem("Open Project"))
+                {
+                    const std::string filePath = Six::SUtils::FileDialog(
+                        L"Open Project",
+                        L"Six Project (*.sixproj.json)\0*.sixproj.json\0All Files (*.*)\0*.*\0"
+                    );
+                    if (!filePath.empty()) {
+                        Six::SEntity* newScene = nullptr;
+                        if (OpenProj(Six::SPath(filePath), newScene)) {
+                            SIX_INFO(SFORMAT("Project opened: {}", filePath), "Editor");
+                        }
+                    }
+                }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Project Settings")) {
                     m_panels["Project Setting"]->SetOpen(true);
@@ -297,12 +393,11 @@ namespace SixEditor {
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("View")) {
-                if (ImGui::MenuItem("Game View", nullptr, nullptr, true)) {
-                    m_panels["Game View"]->SetOpen(true);
-                };
-                if(ImGui::MenuItem("Log", nullptr, nullptr, true)) m_panels["Logger"]->SetOpen(true);
-                if(ImGui::MenuItem("Inspector", nullptr, nullptr, true)) m_panels["Inspector"]->SetOpen(true);
-                if(ImGui::MenuItem("Hierarchy", nullptr, nullptr, true)) m_panels["Hierarchy"]->SetOpen(true);
+                for (const auto& [name, panel] : m_panels) {
+                    if (ImGui::MenuItem(name.c_str(), nullptr, nullptr, true)) {
+                        panel->SetOpen(true);
+                    };
+                }
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("Layout")) {
@@ -404,10 +499,13 @@ namespace SixEditor {
             auto& signal = static_cast<Six::SSceneLoadedEvent&>(e);
             if (auto scene = signal.GetScene())
             {
-                auto* gameview = static_cast<SEGameView*>(m_panels["Game View"]);
+                auto it = m_panels.find("Game View");
+                auto* gameview = (it != m_panels.end()) ? static_cast<SEGameView*>(it->second) : nullptr;
                 if (gameview)
                 {
-                    scene->GetSystem<Six::SRenderSystem>()->SetViewport(gameview->GetViewport());
+                    // ★ 场景可能没有 RenderSystem(空场景 / 没配渲染系统) —— 直接解引用会崩
+                    if (auto* rs = scene->GetSystem<Six::SRenderSystem>())
+                        rs->SetViewport(gameview->GetViewport());
                 }
             }
         }

@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../Log.h"
 #include "Model.h"
 #include "Json.h"
 #include "../Render/MeshLoader.h"
@@ -82,13 +83,13 @@ namespace Six {
 		//    "generateMaterial":true,"merge":false,"scaleFactor":1,"pivot":[0,0,0]}}
 		Json js;
 		if (!SLoadJS(path, js) || !js.is_object()) {
-			std::cerr << "[ModelAsset] 读不了: " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("[ModelAsset] 读不了: ") + path.ToString(), "ModelAsset");
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
 		auto items = js.find("items");
 		if (items == js.end() || !items->is_object()) {
-			std::cerr << "[ModelAsset] 缺 items: " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("[ModelAsset] 缺 items: ") + path.ToString(), "ModelAsset");
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
@@ -96,7 +97,7 @@ namespace Six {
 		// ---- 模型文件 ----
 		const std::string meshRef = items->value("mesh", std::string());
 		if (meshRef.empty()) {
-			std::cerr << "[ModelAsset] 缺 \"mesh\": " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("[ModelAsset] 缺 \"mesh\": ") + path.ToString(), "ModelAsset");
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
@@ -128,7 +129,7 @@ namespace Six {
 			//   scale/pivot 只作用在这条路径(几何已经烘进顶点)
 			std::vector<SMeshLoader::SSubMesh> subs;
 			if (!SMeshLoader::Flatten(result, scaleFactor, pivot, subs)) {
-				std::cerr << "[ModelAsset] 模型里没有几何: " << meshRef << std::endl;
+				SIX_ERROR(std::string("[ModelAsset] 模型里没有几何: ") + meshRef, "ModelAsset");
 				LoadState = SAssetsLoadState::Error;
 				return nullptr;
 			}
@@ -141,7 +142,7 @@ namespace Six {
 			}
 			auto mesh = std::shared_ptr<SMesh>(SMesh::Create(layout, verts, idx));
 			if (!mesh) {
-				std::cerr << "[ModelAsset] 建 SMesh 失败: " << meshRef << std::endl;
+				SIX_ERROR(std::string("[ModelAsset] 建 SMesh 失败: ") + meshRef, "ModelAsset");
 				LoadState = SAssetsLoadState::Error;
 				return nullptr;
 			}
@@ -165,9 +166,7 @@ namespace Six {
 			//   pivot 在这条路径不生效: 缩放中心是"模型最终空间"的概念,
 			//   拆成 entity 层级后每个 node 有各自的局部空间, 没有统一的缩放中心。
 			if (pivot != glm::vec3(0.f)) {
-				std::cerr << "[ModelAsset] merge=false 时 \"pivot\" 不生效"
-					<< "(缩放中心是模型最终空间的概念)。scaleFactor 会作用在根 entity 的 scale 上。"
-					<< std::endl;
+				SIX_WARNING(std::string("[ModelAsset] merge=false 时 \"pivot\" 不生效") + "(缩放中心是模型最终空间的概念)。scaleFactor 会作用在根 entity 的 scale 上。", "ModelAsset");
 			}
 			this->scale = scaleFactor;
 			for (auto& node : result.nodes) {
@@ -186,7 +185,7 @@ namespace Six {
 					}
 					auto mesh = std::shared_ptr<SMesh>(SMesh::Create(sub.layout, sub.vertices, sub.indices));
 					if (!mesh) {
-						std::cerr << "[ModelAsset] 建 SMesh 失败: " << meshRef << std::endl;
+						SIX_ERROR(std::string("[ModelAsset] 建 SMesh 失败: ") + meshRef, "ModelAsset");
 						LoadState = SAssetsLoadState::Error;
 						return nullptr;
 					}

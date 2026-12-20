@@ -208,7 +208,7 @@ int main(int argc, char** argv) {
 
 请提交[issue](https://github.com/PLDYS-X0YR8/Six/issues)以反馈意见、提出请求或报告 bug。请先搜索以避免重复提交。
 
-你可以通过观看[ItYu5](https://space.bilibili.com/3546939100498791?spm_id_from=333.788.0.0)的视频(其实并没有)来了解此引擎并打赏
+你可以通过观看[ItYu5](https://space.bilibili.com/3546939100498791?spm_id_from=333.788.0.0)的视频来了解此引擎并打赏
 
 ## 优势与不足
 **优势:**没有优势就是最大的优势

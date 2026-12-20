@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../Log.h"
 #include "Project.h"
 
 namespace Six {
@@ -7,7 +8,7 @@ namespace Six {
 		// ★ 不能丢掉返回值: 加载失败必须留下状态,否则调用方无从察觉
 		m_loaded = m_setting->Load(path);
 		if (!m_loaded && !path.path_str.empty()) {
-			std::cerr << "[Project] 项目配置加载失败: " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("项目配置加载失败: ") + path.ToString(), "Project");
 		}
 	}
 
@@ -78,6 +79,10 @@ namespace Six {
 	}
 	std::vector<std::string> SProject::GetAllConfigKeys() const {
 		return m_setting ? m_setting->GetAllConfigKeys() : std::vector<std::string>();
+	}
+	std::vector<std::string> SProject::GetAllConfigNames() const
+	{
+		return m_setting ? m_setting->GetAllConfigNames() : std::vector<std::string>();
 	}
 	std::string SProject::GetMeta(const std::string& key, const std::string& fallback) const {
 		return m_setting->GetMeta(key, fallback);

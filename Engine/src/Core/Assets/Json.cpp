@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../Log.h"
 #include "Json.h"
 #include <json.hpp>
 #include <fstream>
@@ -10,7 +11,7 @@ namespace Six {
         Json js;
         std::ifstream is(path.toAbs());
         if (!is.is_open()) {
-            std::cerr << "[JsonUtils] Failed to open for reading: " << path.ToString() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Failed to open for reading: ") + path.ToString(), "Json");
             return js;
         }
 
@@ -18,14 +19,14 @@ namespace Six {
             is >> js;
         }
         catch (const Json::parse_error& e) {
-            std::cerr << "[JsonUtils] Parse error in " << path.ToString() << ": " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Parse error in ") + path.ToString() + ": " + e.what(), "Json");
         }
         return js;
     }
     SIXAPI bool SLoadJS(const SPath& path, Json& out) {
         std::ifstream is(path.toAbs());
         if (!is.is_open()) {
-            std::cerr << "[JsonUtils] Failed to open for reading: " << path.ToString() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Failed to open for reading: ") + path.ToString(), "Json");
             return false;
         }
 
@@ -34,7 +35,7 @@ namespace Six {
             return true;
         }
         catch (const Json::parse_error& e) {
-            std::cerr << "[JsonUtils] Parse error in " << path.ToString() << ": " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Parse error in ") + path.ToString() + ": " + e.what(), "Json");
             return false;
         }
     }
@@ -43,7 +44,7 @@ namespace Six {
         Json js;
         std::ifstream is(path.toAbs());
         if (!is.is_open()) {
-            std::cerr << "[JsonUtils] Failed to open for reading: " << path.ToString() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Failed to open for reading: ") + path.ToString(), "Json");
             return js;
         }
 
@@ -51,14 +52,14 @@ namespace Six {
             is >> js;
         }
         catch (const Json::parse_error& e) {
-            std::cerr << "[JsonUtils] Parse error in " << path.ToString() << ": " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Parse error in ") + path.ToString() + ": " + e.what(), "Json");
         }
         return js;
     }
     SIXAPI bool SLoadJS(SPath& path, Json& out) {
         std::ifstream is(path.toAbs());
         if (!is.is_open()) {
-            std::cerr << "[JsonUtils] Failed to open for reading: " << path.ToString() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Failed to open for reading: ") + path.ToString(), "Json");
             return false;
         }
 
@@ -67,7 +68,7 @@ namespace Six {
             return true;
         }
         catch (const Json::parse_error& e) {
-            std::cerr << "[JsonUtils] Parse error in " << path.ToString() << ": " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Parse error in ") + path.ToString() + ": " + e.what(), "Json");
             return false;
         }
     }
@@ -77,7 +78,7 @@ namespace Six {
             return in.dump(4);
         }
         catch (const Json::exception& e) {
-            std::cerr << "[JsonUtils] Dump error: " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Dump error: ") + e.what(), "Json");
             return "{}";
         }
     }
@@ -85,7 +86,7 @@ namespace Six {
     SIXAPI bool SDumpJS(const SPath& path, const Json& in) {
         std::ofstream file(path.toAbs());
         if (!file.is_open()) {
-            std::cerr << "[JsonUtils] Failed to open for writing: " << path.ToString() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Failed to open for writing: ") + path.ToString(), "Json");
             return false;
         }
 
@@ -94,7 +95,7 @@ namespace Six {
             return true;
         }
         catch (const Json::exception& e) {
-            std::cerr << "[JsonUtils] Dump error to file " << path.ToString() << ": " << e.what() << std::endl;
+            SIX_ERROR(std::string("[JsonUtils] Dump error to file ") + path.ToString() + ": " + e.what(), "Json");
             return false;
         }
     }

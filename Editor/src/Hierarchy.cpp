@@ -170,4 +170,6 @@ namespace SixEditor {
 		}
 		ImGui::PopID();
 	}
+
+	REGISTER_PANEL(SEHierarchy, "Hierarchy");
 }

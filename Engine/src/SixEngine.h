@@ -42,6 +42,7 @@
 #include "Core/Scene/ECS/Eng_Registry.h"
 #include "Core/Project/Project.h"
 #include "Core/Project/ProjectConfig.h"
+#include "Core/Project/ProjectConf.h"
 #include "Core/Defines/AllDefines.h"
 #include "Core/Audio/Audio.h"
 #include "Core/Audio/AudioManager.h"

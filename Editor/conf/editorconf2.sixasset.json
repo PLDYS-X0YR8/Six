@@ -1,0 +1,7 @@
+{
+    "asset-name": "style",
+    "asset-type": "Config",
+    "items": {
+        "border-color": [0.0,0.0,0.0,0.5]
+    }
+}

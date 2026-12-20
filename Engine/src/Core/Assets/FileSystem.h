@@ -8,6 +8,15 @@ namespace Six{
 	//   找不到返回空路径(此时相对路径退回以 exe 目录为基准)。
 	SIXAPI std::filesystem::path SGetProjectRoot();
 
+	// ★ 显式指定项目根(编辑器打开别的项目时用):
+	//   传空路径 = 清除覆盖, 退回"按 exe 目录自动发现"的逻辑。
+	//   覆盖生效后 SGetProjectRoot / SGetProjectDir / SGetAssetDir / SGetProjectFile
+	//   全部以它为准 —— 项目里的相对路径(Config Path / Scene Path / Assets Path)
+	//   也跟着按新根解析。
+	SIXAPI void SSetProjectRoot(const std::filesystem::path& root);
+	// 当前是不是处于"显式项目根"状态
+	SIXAPI bool SHasProjectRootOverride();
+
 	// 把原始路径串解析成绝对路径(实现见 FileSystem.cpp):
 	//   #xxx    -> 引擎内置资源 <EngineDllDir>/builtins/xxx
 	//   //xxx   -> 项目资源     <项目根>/assets/xxx   (项目虚拟路径前缀)

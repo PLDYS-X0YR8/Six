@@ -47,9 +47,6 @@ namespace Six {
 		m_window->SetVsync(SGetConfigBoolIn("window", "window-vsync", true));
 		// Renderer 只借用窗口 —— 所有权始终在 SApplication
 		SRenderer::Get().SetWindow(m_window);
-		// ★ 窗口建好之后再加载项目资源(*.sixasset.json):
-		//   里面的 Mesh / Shader / Material 都要往 GPU 上传东西,
-		//   在这之前加载 = 没有 GL context = 崩。
 		if (SProject* project = SGetProject()) {
 			project->LoadAssets();
 		}

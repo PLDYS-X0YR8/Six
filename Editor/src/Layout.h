@@ -24,6 +24,7 @@ namespace SixEditor {
 	struct SEGUILayoutElement {
 		std::string title;   // 必须 == ImGui::Begin() 的窗口名
 		SELayoutDockMode mode;
+		int group = 0;
 		float ratio;         // 该元素占整个 dockspace 的比例(绝对值,0~1);Center/Float 忽略
 	};
 	struct SEGUILayout {
@@ -69,18 +70,19 @@ namespace SixEditor {
 			SEGUILayout onlyGame;
 			onlyGame.name = "Only Game";
 			onlyGame.elements = {
-				{ "Game View", SELayoutDockMode::Center, 0.0f },
-				{ "Log",       SELayoutDockMode::Down,  0.25f },
+				{ "Game View", SELayoutDockMode::Center,0, 0.0f },
+				{ "Log",       SELayoutDockMode::Down  ,0, 0.25f },
 			};
 			presets["Only Game"] = onlyGame;
 
 			SEGUILayout editor;
 			editor.name = "Editor";
 			editor.elements = {
-				{ "Hierarchy", SELayoutDockMode::Left,  0.20f },
-				{ "Inspector", SELayoutDockMode::Right, 0.25f },
-				{ "Log",       SELayoutDockMode::Down,  0.25f },
-				{ "Game View", SELayoutDockMode::Center, 0.0f },
+				{ "Hierarchy",   SELayoutDockMode::Left,  0, 0.11f },
+				{ "Asset Panel", SELayoutDockMode::Down,  1, 0.07f },
+				{ "Inspector",   SELayoutDockMode::Right, 0, 0.21f },
+				{ "Log",         SELayoutDockMode::Down,  1, 0.22f },
+				{ "Game View",   SELayoutDockMode::Center,0, 0.0f },
 			};
 			presets["Editor"] = editor;
 

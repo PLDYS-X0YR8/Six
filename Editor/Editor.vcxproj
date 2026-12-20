@@ -100,6 +100,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\AssetPanel.cpp" />
     <ClCompile Include="src\GameView.cpp" />
     <ClCompile Include="src\Hierarchy.cpp" />
     <ClCompile Include="src\Inspector.cpp" />
@@ -122,6 +123,7 @@
     <ClCompile Include="src\Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\AssetPanel.h" />
     <ClInclude Include="src\EditorContext.h" />
     <ClInclude Include="src\GameView.h" />
     <ClInclude Include="src\Hierarchy.h" />

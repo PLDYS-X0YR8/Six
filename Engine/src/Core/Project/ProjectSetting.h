@@ -71,6 +71,7 @@ namespace Six {
 		std::vector<bool>        GetConfigBoolArrayIn (const std::string& configName, const std::string& key, const std::vector<bool>& fallback = {}) const;
 		// ★ 跨所有配置集列出所有 key (去重 + 字典序)
 		std::vector<std::string> GetAllConfigKeys() const;
+		std::vector<std::string> GetAllConfigNames() const;
 		// 顶层元信息(engine_version / config-name 等), 它们不在 items 里
 		std::string GetMeta(const std::string& key, const std::string& fallback = "") const;
 		size_t GetConfigCount() const;

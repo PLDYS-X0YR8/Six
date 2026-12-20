@@ -29,8 +29,12 @@ namespace SixEditor {
 	//   ★ 为什么必须这样: 控件是【直接写成员内存】的, 不会走 setter ——
 	//     所以 SAudioSource::SetVolume() 里的 MarkDirty() 永远不会被触发,
 	//     AudioSystem::CheckDirty() 就永远推不到新值(拖拽改了但没 dirty)。
+	// ★ valueType: 成员的真实 C++ 类型 —— 用来分辨"同一个 SReflectionType 下的不同宽度"
+	//   (Color 可以是 glm::vec3 也可以是 glm::vec4)。
+	//   拿不到(nullptr)时按各类型的老默认行为走。
 	static bool DrawValueByType(Six::SReflectionType type, void* addr,
-	                            const std::string& lbl, const std::string& name) {
+	                            const std::string& lbl, const std::string& name,
+	                            const std::type_info* valueType = nullptr) {
 		bool changed = false;
 		switch (type) {
 		case Six::SReflectionType::Bool: {
@@ -160,12 +164,30 @@ namespace SixEditor {
 			break;
 		}
 		case Six::SReflectionType::Color: {
-			glm::vec3* v = (glm::vec3*)addr;
-			float tmp[3] = { v->x, v->y, v->z };
-			ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
-			if (ImGui::ColorEdit3(lbl.c_str(), tmp, 0)) {
-				*v = glm::vec3(tmp[0], tmp[1], tmp[2]);
-				changed = true;
+			// ★ 按成员的真实类型分派: vec3 -> ColorEdit3, vec4 -> ColorEdit4。
+			//   以前是无条件硬转成 glm::vec3* —— 一旦有人拿 SReflectionType::Color
+			//   注册一个 vec2 之类的成员, ColorEdit3 会往 8 字节的成员里写 12 字节,
+			//   直接把后面的内存写坏。认不出的类型干脆别画。
+			if (valueType && *valueType == typeid(glm::vec4)) {
+				glm::vec4* v = (glm::vec4*)addr;
+				float tmp[4] = { v->x, v->y, v->z, v->w };
+				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+				if (ImGui::ColorEdit4(lbl.c_str(), tmp, ImGuiColorEditFlags_AlphaBar)) {
+					*v = glm::vec4(tmp[0], tmp[1], tmp[2], tmp[3]);
+					changed = true;
+				}
+			}
+			else if (!valueType || *valueType == typeid(glm::vec3)) {
+				glm::vec3* v = (glm::vec3*)addr;
+				float tmp[3] = { v->x, v->y, v->z };
+				ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+				if (ImGui::ColorEdit3(lbl.c_str(), tmp, 0)) {
+					*v = glm::vec3(tmp[0], tmp[1], tmp[2]);
+					changed = true;
+				}
+			}
+			else {
+				ImGui::TextDisabled("%s (unsupported color type)", name.c_str());
 			}
 			break; }
 		case Six::SReflectionType::Quat: {
@@ -274,7 +296,8 @@ namespace SixEditor {
 			void* elem = ops->getElemAt(member, i);
 			if (elem) {
 				changed |= DrawValueByType(p.type, elem,
-					"##" + p.name + "[" + std::to_string(i) + "]", p.name);
+					"##" + p.name + "[" + std::to_string(i) + "]", p.name,
+					ops->elemType);
 			} else {
 				ImGui::TextDisabled("(null)");
 			}
@@ -321,7 +344,8 @@ namespace SixEditor {
 			void* val = ops->getValAt(member, i);
 			if (val) {
 				changed |= DrawValueByType(p.type, val,
-					"##" + p.name + ".v" + std::to_string(i), p.name);
+					"##" + p.name + ".v" + std::to_string(i), p.name,
+					ops->elemType);
 			} else {
 				ImGui::TextDisabled("(null)");
 			}
@@ -498,11 +522,11 @@ namespace SixEditor {
 			//   SEnvironment 的 m_sky/m_ground/m_intensity 就是 glm::vec3 / float,
 			//   它们不是 Asset, 原来一律落到 "(none)"。
 			//   member 本身就是成员地址, 直接改它的内存 = 改成员本身。
-			if (DrawValueByType(p.type, member, lbl, p.name) && dirtyable)
+			if (DrawValueByType(p.type, member, lbl, p.name, p.valueType) && dirtyable)
 				dirtyable->MarkDirty();
 			return;
 		}
-		if (DrawValueByType(p.type, (char*)obj + p.offset, lbl, p.name) && dirtyable)
+		if (DrawValueByType(p.type, (char*)obj + p.offset, lbl, p.name, p.valueType) && dirtyable)
 			dirtyable->MarkDirty();
 	}
 	struct SInspectTarget {
@@ -788,4 +812,5 @@ namespace SixEditor {
 		}
 		ImGui::End();
 	}
+	REGISTER_PANEL(SEInspector, "Inspector");
 }

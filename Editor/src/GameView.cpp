@@ -128,4 +128,17 @@ namespace SixEditor {
 		w = m_standalone->GetPixelWidth();
 		h = m_standalone->GetPixelHeight();
 	}
+	REGISTER_PANEL(SEGameView, "Game View");
+	void SEGameView::OnInit() {
+		SetViewport(Six::SViewport::Create(1280, 720));
+
+		const bool windowed = Six::SGetConfigBoolIn("window", "windowed", false);
+		SetWindowed(windowed);
+		if (windowed) {
+			if (!CreateStandaloneWindow(1280, 720, "SixEngine Editor - Game View")) {
+				std::cerr << "[Editor] 独立 Game View 窗口创建失败, 退回内嵌模式" << std::endl;
+				SetWindowed(false);
+			}
+		}
+	}
 }

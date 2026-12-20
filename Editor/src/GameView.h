@@ -41,6 +41,8 @@ namespace SixEditor {
 		// 独立窗口的像素尺寸(FBO 要跟着它)
 		void GetStandaloneSize(int& w, int& h) const;
 
+		void OnInit() override;
+
 		// ★ 独立窗口有没有 OS 焦点(GLFW_FOCUSED)
 		bool StandaloneHasFocus() const;
 		// ★ 内嵌模式: 消费"用户点了 Game View 画面"这个请求

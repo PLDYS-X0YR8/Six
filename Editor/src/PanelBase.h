@@ -4,19 +4,58 @@
 namespace SixEditor {
 	class SEPanel:public Six::SEventTarget {
 	public:
-	// ★ SEventTarget 的构造是 protected 且【必须传 priority】(构造即注册进
-	//   SEventBus, 析构即注销)。它没有默认构造 -> SEPanel 不显式转发的话,
-	//   自己的默认构造会被隐式删除, 所有派生面板 new XXX() 全报
-	//   C2280「尝试引用已删除的函数」。
-	//   priority 约定: App 100 / Input 200 / 场景 System+Program 300 / 编辑器面板 400
-	//   (面板排最后 -> 先让场景把状态改完, 面板再读, 不会读到半更新状态)
 	explicit SEPanel(int priority = 400) : Six::SEventTarget(priority) {}
 		virtual void Render() = 0;
 		virtual const char* GetTitle() = 0;
 		virtual bool IsOpen() { return m_open; }
 		virtual void SetOpen(bool open) { m_open = open; }
 		virtual void OnEvent(Six::SEvent& e) = 0;
+        virtual void OnInit() {}
 	protected:
 		bool m_open = true;
 	};
+
+    class SEPanelRegistry {
+    public:
+        using PanelFactory = std::function<std::unique_ptr<SEPanel>()>;
+        using PanelPtr = std::unique_ptr<SEPanel>;
+        static SEPanelRegistry& Get() {
+            static SEPanelRegistry inst;   // inline 函数里的 static：整个 exe 只有一份
+            return inst;
+        }
+
+        void Register(const std::string& name, PanelFactory f) {
+            m_factories[name] = std::move(f);
+        }
+
+        const std::unordered_map<std::string, PanelFactory>& All() const {
+            return m_factories;
+        }
+        void CreateAll(std::unordered_map<std::string, SEPanel*>& out) {
+            for (auto& [name, f] : m_factories) {
+                if (f) out[name] = f().release();
+            }
+        }
+
+    private:
+        std::unordered_map<std::string, PanelFactory> m_factories;
+    };
+
+    template<typename T>
+    struct SPanelRegistrar {
+        explicit SPanelRegistrar(const char* name) {
+            SEPanelRegistry::Get().Register(name, [] {
+                return std::make_unique<T>();
+                });
+        }
+    };
+    struct SPanelFactoryRegistrar {
+        SPanelFactoryRegistrar(const char* name, SEPanelRegistry::PanelFactory f) {
+            SEPanelRegistry::Get().Register(name, std::move(f));
+        }
+    };
+#define REGISTER_PANEL(T, Name) \
+    inline SixEditor::SPanelRegistrar<T> _reg_panel_##T{Name}
+#define REGISTER_PANEL_FACTORY(Tag, Name, Fn) \
+    inline SixEditor::SPanelFactoryRegistrar _reg_panel_factory_##Tag{Name, Fn}
 }

@@ -83,7 +83,17 @@ namespace Six {
 			SIXLOG(SLogLevel::Error, "Scene file has no items.root: " + path.string(), "Scene Loader");
 			return nullptr;
 		}
-		m_name = js.value("asset-name", path.string());
+		m_name = js.value("asset-name", std::string());
+		// ★ 兜底: 空名字不能进 UI —— ImGui::Selectable("") 会撞
+		//   ItemAdd() 里的 IM_ASSERT(id != window->ID)
+		//   (ImHashStr("",0,seed) 对空串直接返回 seed == 窗口自己的 ID)
+		if (m_name.empty()) {
+			m_name = SPathToUtf8(path.ToPath().filename());
+			const size_t cut = m_name.find(".sixasset");
+			if (cut != std::string::npos) m_name.resize(cut);
+			if (m_name.empty()) m_name = "SceneTree";
+			SIXLOG(SLogLevel::Warning, "Scene asset has no \"asset-name\", fallback to: " + m_name, "Scene Loader");
+		}
 		m_root = js["items"]["root"];
 		LoadState = SAssetsLoadState::Loaded;
 		return this;

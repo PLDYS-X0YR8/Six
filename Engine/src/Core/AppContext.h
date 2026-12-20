@@ -1,5 +1,9 @@
 #pragma once
 #include "spch.h"
+// ★ LoadProject 的参数用的是 SPath(按引用传), 这里必须能看到 SPath 的完整定义:
+//   只写前向声明会跟 FileSystem.h 里的 "struct SIXAPI SPath"(带 dllexport)对不上。
+//   FileSystem.h 只依赖 spch.h, 不会形成循环包含。
+#include "Assets/FileSystem.h"
 
 namespace Six {
 	class SApplication;
@@ -30,7 +34,7 @@ namespace Six {
 		//   存储同样只在 Engine.dll 内有一份(见 AppContext.cpp 的匿名 namespace)
 		static SProject* Project();
 		// 显式加载指定项目文件(覆盖懒加载结果); 成功返回 true
-		static bool LoadProject(const std::string& file);
+		static bool LoadProject(const SPath& file);
 
 		static void Reset();
 	};

@@ -1,4 +1,5 @@
 #include "spch.h"
+#include "../../Log.h"
 #include "Material.h"
 #include "TextureCache.h"
 #include "../../Assets/Json.h"
@@ -17,13 +18,13 @@ namespace Six {
 		// ★ json 只在 .cpp 里用
 		Json js;
 		if (!SLoadJS(path, js) || !js.is_object()) {
-			std::cerr << "[MaterialAsset] 读不了: " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("[MaterialAsset] 读不了: ") + path.ToString(), "Material");
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
 		auto items = js.find("items");
 		if (items == js.end() || !items->is_object()) {
-			std::cerr << "[MaterialAsset] 缺 items: " << path.ToString() << std::endl;
+			SIX_ERROR(std::string("[MaterialAsset] 缺 items: ") + path.ToString(), "Material");
 			LoadState = SAssetsLoadState::Error;
 			return nullptr;
 		}
@@ -36,7 +37,7 @@ namespace Six {
 			const auto handle = mgr.LoadAsset(sp);
 			auto sh = mgr.GetAssetAs<SShader>(handle.uuid);
 			if (!sh) {
-				std::cerr << "[MaterialAsset] shader 资产加载失败: " << shaderRef << std::endl;
+				SIX_ERROR(std::string("[MaterialAsset] shader 资产加载失败: ") + shaderRef, "Material");
 				LoadState = SAssetsLoadState::Error;
 				return nullptr;
 			}
@@ -49,7 +50,7 @@ namespace Six {
 			if (raw.empty()) return nullptr;
 			const SPath tp(raw);
 			if (!tp.Exists()) {
-				std::cerr << "[MaterialAsset] 贴图不存在: " << raw << std::endl;
+				SIX_ERROR(std::string("[MaterialAsset] 贴图不存在: ") + raw, "Material");
 				return nullptr;
 			}
 			return std::shared_ptr<STexture>(STexture::Create(tp.ToPath()));
@@ -145,7 +146,7 @@ namespace Six {
 		// ★ 光判空指针不够! S_GLShader 编译失败时对象照样存在, 只是 m_id == 0
 		//   -> 必须查 IsValid(), 否则拿着一个没编译成功的 shader 静默渲染成啥都不对。
 		if (!shader || !shader->IsValid()) {
-			std::cerr << "[Material] 默认 shader 创建失败: " << vert << std::endl;
+			SIX_ERROR(std::string("[Material] 默认 shader 创建失败: ") + vert, "Material");
 			return nullptr;
 		}
 		return MakeDefault(shader);
@@ -162,7 +163,7 @@ namespace Six {
 		mat->shader = std::shared_ptr<SShader>(SShader::Create(vert, frag));
 		// ★ 光判空指针不够! S_GLShader 编译失败时对象照样存在, 只是 m_id == 0
 		if (!mat->shader || !mat->shader->IsValid()) {
-			std::cerr << "[Material] generateMaterial: 默认 shader 创建失败: " << vert << std::endl;
+			SIX_ERROR(std::string("[Material] generateMaterial: 默认 shader 创建失败: ") + vert, "Material");
 			return nullptr;
 		}
 
@@ -200,7 +201,7 @@ namespace Six {
 		if (genMat) {
 			auto m = GenerateMaterialFromModel(params);
 			if (m) return m;
-			std::cerr << "[Material] generateMaterial 失败, 退回默认材质" << std::endl;
+			SIX_WARNING(std::string("[Material] generateMaterial 失败, 退回默认材质"), "Material");
 			return SMaterial::MakeDefault();
 		}
 		// 2) material 字段: 指向另一个材质资产
@@ -212,7 +213,7 @@ namespace Six {
 			auto m = mgr.GetAssetAs<SMaterial>(handle.uuid);
 			if (m) return m;
 			// ★ 材质加载失败不阻断整个资产: 退回默认材质继续渲染
-			std::cerr << "[Material] 材质资产加载失败, 退回默认材质: " << matRef << std::endl;
+			SIX_WARNING(std::string("[Material] 材质资产加载失败, 退回默认材质: ") + matRef, "Material");
 		}
 		// 3) 引擎默认材质
 		return SMaterial::MakeDefault();

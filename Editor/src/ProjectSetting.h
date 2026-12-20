@@ -9,6 +9,7 @@ namespace SixEditor {
 	class SEProjSetting :public SEPanel {
 	public:
 		void Render() override;
+		void OnInit() override;
 		const char* GetTitle() override {
 			return "Project Setting";
 		}

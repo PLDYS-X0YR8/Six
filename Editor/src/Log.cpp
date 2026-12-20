@@ -101,7 +101,11 @@ namespace SixEditor {
 						// ★ 3. 核心修改：把 TextUnformatted 换成 Selectable
 						ImGui::TableSetColumnIndex(idx++);
 						bool is_selected = (selected == i);
-						if (ImGui::Selectable(msg.content.c_str(), is_selected, ImGuiSelectableFlags_SpanAllColumns)) {
+						// ★ 空日志内容不能直接进 ImGui::Selectable:
+						//   ImHashStr("",0,seed) 对空串直接返回 seed(== 窗口自己的 ID)
+						//   -> ItemAdd() 里 IM_ASSERT(id != window->ID) 当场炸。
+						const char* content = msg.content.empty() ? "(empty)" : msg.content.c_str();
+						if (ImGui::Selectable(content, is_selected, ImGuiSelectableFlags_SpanAllColumns)) {
 							selected = i;
 						}
 
@@ -170,5 +174,13 @@ namespace SixEditor {
 
 	void  SELogWin::Send(Six::SLogMessage message) {
 		Six::g_GlobalLogMessages.push_back(message);
+	}
+	REGISTER_PANEL_FACTORY(Logger, "Logger", []() -> SixEditor::SEPanelRegistry::PanelPtr {
+		auto* logger = static_cast<SELogWin*>(Six::CreateLogger());
+		return std::unique_ptr<SixEditor::SEPanel>(logger);
+		});
+
+	void SELogWin::OnInit() {
+		Six::SAppContext::SetLogger(this);
 	}
 }

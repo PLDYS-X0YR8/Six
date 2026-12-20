@@ -45,8 +45,27 @@ namespace Six {
 	//     那个 lambda 是无捕获的, content 一旦引用调用点的局部变量就编译不过
 	//     (E1735 / C3493); 而且宏展开成 Send(...) 还隐式依赖 this, 在 lambda 里同样炸。
 	//   content 要能转成 std::string —— glm::vec3 这种得调用方自己先转。
+	// ★ 日志级别名(控制台输出用)
+	inline const char* SLogLevelName(SLogLevel level) {
+		switch (level) {
+		case SLogLevel::Debug:   return "Debug";
+		case SLogLevel::Info:    return "Info";
+		case SLogLevel::Warning: return "Warning";
+		case SLogLevel::Error:   return "Error";
+		case SLogLevel::Fatal:   return "Fatal";
+		}
+		return "?";
+	}
+
 	inline void Log(SLogLevel level, const std::string& content, const std::string& category, const char* file, int line) {
-		g_GlobalLogMessages.push_back({ level, content, category, file,SGetTimer()->GetNowTime().toStringTime(), line});
+		// ★ timer 可能还没建(引擎早期 / 静态初始化阶段) -> 判空, 别在这里崩
+		const std::string ts = SGetTimer() ? SGetTimer()->GetNowTime().toStringTime() : std::string();
+		g_GlobalLogMessages.push_back({ level, content, category, file, ts, line });
+		// ★ 同时往控制台吐一份:
+		//   引擎日志不只给 Log 面板看 —— GUI 程序的控制台(VS 的输出窗口)也该看得见。
+		//   以前项目加载那一路全走 std::cout/std::cerr, Log 面板里一条都没有。
+		std::cout << "[" << SLogLevelName(level) << "][" << category << "] " << content
+				  << " (" << file << ":" << line << ")" << std::endl;
 	}
 }
 
