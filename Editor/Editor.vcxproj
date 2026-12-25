@@ -100,6 +100,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\About.cpp" />
     <ClCompile Include="src\AssetPanel.cpp" />
     <ClCompile Include="src\GameView.cpp" />
     <ClCompile Include="src\Hierarchy.cpp" />
@@ -123,6 +124,7 @@
     <ClCompile Include="src\Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\About.h" />
     <ClInclude Include="src\AssetPanel.h" />
     <ClInclude Include="src\EditorContext.h" />
     <ClInclude Include="src\GameView.h" />
@@ -151,6 +153,7 @@
       <SubType>
       </SubType>
     </None>
+    <None Include="assets\santa.sixasset.json" />
     <None Include="assets\scenes\scene1.sixasset.json" />
     <None Include="assets\scenes\test.sixasset.json" />
   </ItemGroup>

@@ -34,6 +34,11 @@ namespace Six {
 		return m_setting->GetConfigBool(key, fallback);
 	}
 
+	float SProject::GetConfigFloat(const std::string& key, float fallback) const
+	{
+		return m_setting->GetConfigFloat(key, fallback);
+	}
+
 	std::string* SProject::GetNameP() const {
 		return m_setting->GetNameP();
 	}
@@ -67,6 +72,10 @@ namespace Six {
 	}
 	bool SProject::GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback) const {
 		return m_setting ? m_setting->GetConfigBoolIn(configName, key, fallback) : fallback;
+	}
+	float SProject::GetConfigFloatIn(const std::string& configName, const std::string& key, float fallback) const
+	{
+		return m_setting ? m_setting->GetConfigFloatIn(configName, key, fallback) : fallback;
 	}
 	std::vector<float> SProject::GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback) const {
 		return m_setting ? m_setting->GetConfigFloatArrayIn(configName, key, fallback) : fallback;

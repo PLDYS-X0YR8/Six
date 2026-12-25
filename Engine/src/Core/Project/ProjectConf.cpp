@@ -288,10 +288,6 @@ namespace Six {
 	std::vector<float> SProjConfig::GetFloatArray(const std::string& key, const std::vector<float>& fallback) const {
 		const Json* v = FindItem(m_js, key);
 		if (!v) return fallback;
-		// ★ Color 的对象形式({r,g,b,a})也当 4 个 float 返回:
-		//   引擎侧一直按数组用这个 key(Application.cpp 的窗口清屏色),
-		//   配置改成对象形式后要是这里直接退回 fallback,
-		//   窗口清屏色会【静默变回默认白色】还不报错 —— 最难查的那种。
 		if (v->is_object() && v->contains("r") && v->contains("g") && v->contains("b")) {
 			auto num = [&](const char* k, float def) -> float {
 				auto it = v->find(k);

@@ -15,6 +15,7 @@ namespace Six {
 namespace SixEditor {
 	class SEGameView :public SEPanel{
 	public:
+		virtual bool IsImportant() override {return true;}
 		Six::SViewport* GetViewport();
 		void SetViewport(Six::SViewport* v);
 		ImVec2 GetSize();

@@ -25,6 +25,7 @@ namespace Six {
 		std::map<std::string, std::string> strSlots;
 		std::map<std::string, int>         intSlots;
 		std::map<std::string, bool>        boolSlots;
+		std::map<std::string, float>        floatSlots;
 
 		// ★ key -> 它来自哪个 conf 文件(绝对路径)
 		//   Save() 靠它把改动写回正确的文件
@@ -268,6 +269,15 @@ namespace Six {
 		return fallback;
 	}
 
+	float SProjSetting::GetConfigFloat(const std::string& key, float fallback) const
+	{
+		auto it = m_impl->floatSlots.find(key);
+		if (it != m_impl->floatSlots.end()) return it->second;
+		bool v = false;
+		if (LookupInConfigs(m_impl->configs, key, v)) return v;
+		return fallback;
+	}
+
 	// ---------------- 可写(P 版本) ----------------
 	std::string* SProjSetting::GetNameP() const {
 		return &m_impl->name;
@@ -324,14 +334,14 @@ namespace Six {
 		if (!m_impl->projFile.empty()) {
 			Json js;
 			if (!SLoadJS(SPath(m_impl->projFile), js) || !js.is_object()) {
-				SIX_ERROR(std::string("保存失败(读): ") + m_impl->projFile, "ProjectSetting");
+				SIX_ERROR(std::string("Failed to save") + m_impl->projFile, "ProjectSetting");
 				ok = false;
 			} else {
 				js["Project Name"] = m_impl->name;
 				js["Entry Point"] = m_impl->entryPoint;
 				js["Assets Path"] = m_impl->assetsPath.path_str;
 				if (!SDumpJS(SPath(m_impl->projFile), js)) {
-					SIX_ERROR(std::string("保存失败(写): ") + m_impl->projFile, "ProjectSetting");
+					SIX_ERROR(std::string("Failed to save:") + m_impl->projFile, "ProjectSetting");
 					ok = false;
 				}
 			}
@@ -358,7 +368,7 @@ namespace Six {
 			const std::string& file = fc.first;
 			Json js;
 			if (!SLoadJS(SPath(file), js) || !js.is_object()) {
-				SIX_ERROR(std::string("保存失败(读): ") + file, "ProjectSetting");
+				SIX_ERROR(std::string("Failed to save: ") + file, "ProjectSetting");
 				ok = false;
 				continue;
 			}
@@ -367,7 +377,7 @@ namespace Six {
 			if (!js.contains("items") || !js["items"].is_object()) js["items"] = Json::object();
 			for (const auto& kv : fc.second) js["items"][kv.first] = kv.second;
 			if (!SDumpJS(SPath(file), js)) {
-				SIX_ERROR(std::string("保存失败(写): ") + file, "ProjectSetting");
+				SIX_ERROR(std::string("Failed to save: ") + file, "ProjectSetting");
 				ok = false;
 			}
 		}
@@ -381,16 +391,15 @@ namespace Six {
 			if (!conf->HasPendingChanges()) continue;
 			std::string err;
 			if (!conf->ApplySlots(&err)) {
-				SIX_ERROR(std::string("配置集解析失败: ") + err, "ProjectSetting");
+				SIX_ERROR(std::string("Failed to analyze: ") + err, "ProjectSetting");
 				ok = false;
 				continue;
 			}
 			if (!SDumpJS(conf->GetPath(), conf->GetJson())) {
-				SIX_ERROR(std::string("保存失败(写): ") + conf->GetPath().ToString(), "ProjectSetting");
+				SIX_ERROR(std::string("Failed to save: ") + conf->GetPath().ToString(), "ProjectSetting");
 				ok = false;
 			}
 			else {
-				SIX_INFO(std::string("配置集已写回: ") + conf->GetPath().ToString(), "ProjectSetting");
 			}
 		}
 		return ok;
@@ -429,6 +438,11 @@ namespace Six {
 	bool SProjSetting::GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback) const {
 		const SProjConfig* conf = GetConfigByName(configName);
 		return conf ? conf->GetBool(key, fallback) : fallback;
+	}
+	float SProjSetting::GetConfigFloatIn(const std::string& configName, const std::string& key, float fallback) const
+	{
+		const SProjConfig* conf = GetConfigByName(configName);
+		return conf ? conf->GetFloat(key, fallback) : fallback;
 	}
 	std::vector<float> SProjSetting::GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback) const {
 		const SProjConfig* conf = GetConfigByName(configName);

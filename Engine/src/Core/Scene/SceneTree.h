@@ -11,8 +11,10 @@ namespace Six {
 		SAsset* Load(SPath& path) override;
 		SEntity* BuildScene(const std::string& name);
 		SEntity* Instantiate(SEntity* parent, const std::string& name) override;
+		bool Apply();
 		static std::shared_ptr<SSceneTree> Create();
 	private:
+		SEntity* m_obj = nullptr;
 		Json m_root;
 	};
 }

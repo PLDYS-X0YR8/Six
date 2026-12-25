@@ -8,6 +8,7 @@
 namespace SixEditor {
 	class SEHierarchy :public SEPanel {
 	public:
+		virtual bool IsImportant() override {return true;}
 		void Render() override;
 		const char* GetTitle() override { return "Hierarchy"; }
 		void OnEvent(Six::SEvent& e) override;

@@ -91,9 +91,6 @@ namespace SixEditor {
     }
 
     void SEditorApp::OnUpdate() {
-        // 用上一帧 Game View 的面板尺寸同步 FBO。
-        // 必须在 m_scene->Update()(内部会 DrawTo)之前,否则这一帧的 projection
-        // 和 glViewport 跟 texture 尺寸对不上。
         if (auto* gv = static_cast<SEGameView*>(m_panels["Game View"])) {
             if (gv->GetViewport()) {
                 int fw = 0, fh = 0;
@@ -123,8 +120,7 @@ namespace SixEditor {
         {
             if (p) p->Render();   // 要在 ImGui::Render() 之前 — Render() ends frame
         }
-        // ★ Runtime 输入焦点同步 —— 放在面板 Render 之后
-        //   (Game View 的点击标记这时候才刚设上)
+        UpdateStyle();
         SyncRuntimeFocus();
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -237,6 +233,9 @@ namespace SixEditor {
         //   SetActiveScene 遇到同名场景会【直接早退】—— 不换 m_activeScene、
         //   也不派发 SSceneLoadedEvent —— Hierarchy 会一直指着已经删掉的旧场景。
         UnloadActiveScene();
+        // ★ 记住当前场景资产 -> Save Scene 要靠它写回文件
+        //   (必须在 UnloadActiveScene 之后设: 它会把旧引用 reset 掉)
+        m_activeSceneTree = targetSceneTree;
         SIX_INFO(SFORMAT("旧场景已卸载, 切换到新场景: {}", scene->GetName()), "Editor");
 
         AddSceneToRoot(scene);
@@ -315,6 +314,8 @@ namespace SixEditor {
         SEContext::Get().pendingDeleteProg = nullptr;
         SEContext::Get().pendingDeleteSys = nullptr;
         SEContext::Get().renameing = nullptr;
+        // ★ 旧场景资产引用一起丢 —— 不然 Save Scene 会写到上一个场景的文件
+        m_activeSceneTree.reset();
         old->End();
         DeleteScene(old);
         old->Delete();
@@ -340,6 +341,22 @@ namespace SixEditor {
 
         const ImGuiID dockspaceId = ImGui::GetID("##EditorDockSpace");
 
+        // ★ 标题栏的 "*" = 场景有未保存的改动
+        {
+            Six::SEntity* scene = GetActiveScene();
+            const bool dirty = scene && scene->IsDirty();
+            if (auto* w = GetWindow()) {
+                std::string title = w->GetData().title;
+                // 去掉上一帧追加的 " *"
+                if (title.size() >= 2 && title.compare(title.size() - 2, 2, " *") == 0)
+                    title.resize(title.size() - 2);
+                if (dirty) title += " *";
+                if (title != m_lastTitle) {
+                    w->SetTitle(title);
+                    m_lastTitle = title;
+                }
+            }
+        }
         if (ImGui::BeginMenuBar()) {
             if (ImGui::BeginMenu("File")) {
                 // ★ 当前项目(打开别的项目后会跟着变) —— 顺带一个"打开成功没有"的直观反馈
@@ -347,6 +364,21 @@ namespace SixEditor {
                     if (auto* proj = Six::SGetProject()) {
                         ImGui::TextDisabled("Project: %s", proj->GetName().c_str());
                         ImGui::Separator();
+                    }
+                }
+                // ★ Save Scene —— 有未保存改动时菜单项后面带 "*"
+                {
+                    Six::SEntity* scene = GetActiveScene();
+                    const bool dirty = scene && scene->IsDirty();
+                    if (ImGui::MenuItem(dirty ? "Save Scene*" : "Save Scene", nullptr, nullptr,
+                                           (bool)m_activeSceneTree)) {
+                        if (!m_activeSceneTree || !m_activeSceneTree->Apply()) {
+                            SIX_ERROR("Failed to save scene", "Editor");
+                        } else {
+                            SIX_INFO("Scene saved", "Editor");
+                            // ★ 存盘成功 -> 清脏(失败不清, 让用户知道没存上)
+                            if (scene) scene->ClearDirtyRecursive();
+                        }
                     }
                 }
                 if (ImGui::MenuItem("Exit")) m_running = false;
@@ -366,6 +398,7 @@ namespace SixEditor {
                                 auto* scene = sceneTree->BuildScene(sceneTree->GetName());
                                 if (!scene) SIX_ERROR("build scene failed", "Editor");
                                 else {
+                                    m_activeSceneTree = sceneTree;   // ★ 记住场景资产 -> Save Scene
                                     AddSceneToRoot(scene);
                                     SetActiveScene(scene->GetName());
                                 }
@@ -394,9 +427,11 @@ namespace SixEditor {
             }
             if (ImGui::BeginMenu("View")) {
                 for (const auto& [name, panel] : m_panels) {
-                    if (ImGui::MenuItem(name.c_str(), nullptr, nullptr, true)) {
-                        panel->SetOpen(true);
-                    };
+                    if(panel->IsImportant()){
+                        if (ImGui::MenuItem(name.c_str(), nullptr, nullptr, true)) {
+                            panel->SetOpen(true);
+                        };
+                    }
                 }
                 ImGui::EndMenu();
             }
@@ -418,6 +453,16 @@ namespace SixEditor {
                     SIXLOG(Six::SLogLevel::Warning, "Testing Log", "Testing");
                     SIXLOG(Six::SLogLevel::Error, "Testing Log", "Testing");
                     SIXLOG(Six::SLogLevel::Fatal, "Testing Log", "Testing");
+                }
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("SixEngine")) {
+                if (ImGui::MenuItem("About", nullptr, nullptr, true)) {
+                    m_panels["About"]->SetOpen(true);
+                }
+                ImGui::TextLinkOpenURL("Bilibili", "https://www.bilibili.com/video/BV1e9UHzxEey/?share_source=copy_web&vd_source=149dfe976b27421b6a228fbd616a2039");
+                if (ImGui::MenuItem("Santa!", nullptr, nullptr, true)) {
+                    Six::SAudioManager::Get().PlayOnce(Six::SAssetsManager::GetInstance().LoadAsset("//santa.sixasset.json"));
                 }
                 ImGui::EndMenu();
             }
@@ -448,10 +493,6 @@ namespace SixEditor {
         }
     }
 
-    // 让面板的开关状态跟随当前 preset:
-    //   preset 里列出的 -> 打开;没列出的 -> 保持关闭(不占 dock 位置)
-    // 按 GetTitle() 匹配窗口名,所以 m_panels 的 key 叫什么都无所谓
-    // ("Logger" 对应窗口名 "Log" 这个坑就自动消失了)
     void SEditorApp::SyncPanelVisibility()
     {
         CloseAll();
@@ -468,6 +509,23 @@ namespace SixEditor {
                 }
             }
         }
+    }
+
+    void SEditorApp::UpdateStyle()
+    {
+        auto& style = ImGui::GetStyle();
+        auto border_color = Six::SGetConfigFloatArrayIn("style", "border-color", {0.f,0.f,0.f,0.7f});
+        auto background_color = Six::SGetConfigFloatArrayIn("style", "background-color", {0.f,0.f,0.f,1.f});
+        auto text_color = Six::SGetConfigFloatArrayIn("style", "text-color", {0.f,0.f,0.f,1.f});
+        auto alpha = Six::SGetConfigFloatIn("style", "alpha", 1.f);
+        auto dalpha = Six::SGetConfigFloatIn("style", "disabled-alpha", 0.6f);
+        auto rounding = Six::SGetConfigFloatIn("style", "rounding", 0.0f);
+        style.Colors[ImGuiCol_Border] = ImVec4(border_color[0], border_color[1], border_color[2], border_color[3]);
+        style.Colors[ImGuiCol_WindowBg] = ImVec4(background_color[0], background_color[1], background_color[2], background_color[3]);
+        style.Colors[ImGuiCol_Text] = ImVec4(text_color[0], text_color[1], text_color[2], text_color[3]);
+        style.Alpha = std::clamp(alpha,0.1f,1.f);
+        style.DisabledAlpha = dalpha;
+        style.WindowRounding = rounding;
     }
 
     void SEditorApp::OnShutdown() {

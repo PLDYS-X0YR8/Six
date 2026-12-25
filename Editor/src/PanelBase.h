@@ -4,10 +4,11 @@
 namespace SixEditor {
 	class SEPanel:public Six::SEventTarget {
 	public:
-	explicit SEPanel(int priority = 400) : Six::SEventTarget(priority) {}
+	    explicit SEPanel(int priority = 400) : Six::SEventTarget(priority) {}
 		virtual void Render() = 0;
 		virtual const char* GetTitle() = 0;
-		virtual bool IsOpen() { return m_open; }
+        virtual bool IsImportant() = 0;
+        virtual bool IsOpen() { return m_open; }
 		virtual void SetOpen(bool open) { m_open = open; }
 		virtual void OnEvent(Six::SEvent& e) = 0;
         virtual void OnInit() {}

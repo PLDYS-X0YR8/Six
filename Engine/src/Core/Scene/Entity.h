@@ -3,13 +3,16 @@
 #include "Component.h"
 #include "System.h"
 #include "Program.h"
+#include "../Dirty.h"
 namespace Six {
     enum class SEntityType:char {
         GameObject,
         Prefab,
         Scene //Only System (NO COMPONENTS)
     };
-    class SIXAPI SEntity {
+    // ★ 继承 SDirtyBase: 实体带一个脏标记。
+    //   MarkDirty() 被覆写成"沿父链冒泡" -> 场景根上的标志 = 整棵树的脏。
+    class SIXAPI SEntity : public SDirtyBase {
     public:
         SEntity() = default;
         SEntity(std::string name);
@@ -24,6 +27,20 @@ namespace Six {
         bool GetEnable() const { return m_enable; }
         const std::string& GetName() const { return m_name; }
         void SetName(const std::string& name) { m_name = name; }
+        // ★ 这个实体是从哪个资产实例化出来的("//teapot.sixasset.json")。
+        //   运行时建出来之后就没人记得了 —— 回写 json 时靠它把 "asset" 字段补回去。
+        const std::string& GetSourceAsset() const { return m_source_asset; }
+        void SetSourceAsset(const std::string& a) { m_source_asset = a; }
+        // ★ 场景脏: 自己置位 + 沿父链冒泡到场景根。
+        //   引擎运行时改属性(physics 回写 transform / YSpin 自转)【不】走这里 -> 不会误标。
+        void MarkDirty() override {
+            SDirtyBase::MarkDirty();
+            if (m_parent) m_parent->MarkDirty();
+        }
+        // ★ 清整棵树的脏(存盘成功 / 刚 BuildScene 完)
+        //   ★ 实现必须放 .cpp —— 定义在类体里时 SEntity 还不完整,
+        //     std::vector<std::unique_ptr<SEntity>> 的迭代器无法实例化(C3535)。
+        void ClearDirtyRecursive();
         template <typename T, typename... Args,
             typename = std::enable_if_t<std::is_base_of_v<SComponent, T>>>
         T* CreateComponent(Args&&... args) {
@@ -248,6 +265,7 @@ namespace Six {
         std::vector<std::unique_ptr<SProgram>> m_programs;
         std::vector<std::unique_ptr<SSystem>> m_systems;
         std::string m_name;
+        std::string m_source_asset;   // ★ 原始虚拟路径("//teapot.sixasset.json")
         bool m_active = true;
         bool m_enable = true;
     };

@@ -80,7 +80,7 @@ namespace Six {
 				return {};
 			}
 			asset->LoadState = SAssetsLoadState::Loaded;
-			return RegisterAsset(key, asset);
+			return RegisterAsset(key, asset,path.path_str);
 		}
 
 		// 回退: 老的"一次性 loader"路径(自己读盘 + 自己造对象)
@@ -94,6 +94,6 @@ namespace Six {
 		if (!asset) return {};
 		asset->Type = type;
 		asset->LoadState = SAssetsLoadState::Loaded;
-		return RegisterAsset(key, asset);
+		return RegisterAsset(key, asset, path.path_str);
 	}
 }

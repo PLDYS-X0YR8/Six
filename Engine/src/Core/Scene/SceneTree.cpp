@@ -4,6 +4,7 @@
 #include "Entity.h"
 #include "Instantiate.h"
 #include "TypeRegistry.h"
+#include "../Application.h"
 
 namespace Six {
 	static SEntity* BuildNode(SEntity* parent, const Json& node, const std::string& fallbackName) {
@@ -20,6 +21,8 @@ namespace Six {
             }
             e = Six::Instantiate(parent, handle, name);
             if (!e) return nullptr;
+            // ★ 记住这个实体是从哪个资产来的 —— 回写 json 时 "asset" 字段靠它
+            e->SetSourceAsset(ref);
         }
         else {
             e = parent->CreateChild(name);
@@ -130,11 +133,65 @@ namespace Six {
                 BuildNode(scene, child, "Entity");
             }
         }
+        m_obj = scene;
         return scene;
 	}
 
     SEntity* SSceneTree::Instantiate(SEntity* parent, const std::string& name) {
-        if (!parent) return BuildScene(name);
-        return BuildNode(parent, m_root, name);
+        if (!parent) return m_obj=BuildScene(name);
+        return m_obj=BuildNode(parent, m_root, name);
+    }
+    static Json BuildJsonFromEntity(SEntity* e);   // 递归
+    bool SSceneTree::Apply() {
+        if (!m_path.empty()) {
+            // 写盘: m_path 是虚拟路径 "//scenes/scene1.sixasset.json"
+            Json js = Json::object();
+            js["asset-name"] = m_name;
+            js["asset-type"] = "SceneTree";
+            js["items"]["root"] = BuildJsonFromEntity(m_obj ? m_obj : SGetApp()->GetActiveScene());
+            return SDumpJS(SPath(m_path), js);   // 绝对路径, 注意 UTF-8
+        }
+        return false;
+    }
+    static Json BuildJsonFromEntity(SEntity* e) {
+        Json node = Json::object();
+        node["name"] = e->GetName();
+        node["entityType"] = (e->GetType() == SEntityType::Scene) ? "Scene" : "Entity";
+        if (!e->GetSourceAsset().empty()) node["asset"] = e->GetSourceAsset(); 
+        auto& reg = STypeRegistry::GetInstance();
+        Json comps = Json::array();
+        for (SComponent* c : e->GetComponents()) {
+            Json jc = Json::object();
+            jc["type"] = c->GetName();
+            const auto* d = reg.FindComponentType(c->GetName());
+            jc["attr"] = (d && d->capturer) ? d->capturer(c) : Json::object();
+            comps.push_back(jc);
+        }
+        if (!comps.empty()) node["components"] = comps;
+        Json progs = Json::array();
+        for (SProgram* p : e->GetPrograms()) {
+            Json jp = Json::object();
+            jp["type"] = p->GetName();
+            const auto* d = reg.FindProgramType(p->GetName());
+            jp["attr"] = (d && d->capturer) ? d->capturer(p) : Json::object();
+            progs.push_back(jp);
+        }
+        if (!progs.empty()) node["programs"] = progs;
+        // systems 只在 Scene 实体上
+        if (e->GetType() == SEntityType::Scene) {
+            Json sys = Json::array();
+            for (SSystem* s : e->GetSystems()) { 
+                Json jp = Json::object();
+                jp["type"] = s->GetName();
+                const auto* d = reg.FindSystemType(s->GetName());
+                jp["attr"] = (d && d->capturer) ? d->capturer(s) : Json::object();
+                sys.push_back(jp);
+            }
+            if (!sys.empty()) node["systems"] = sys;
+        }
+        Json kids = Json::array();
+        for (SEntity* c : e->GetChildren()) kids.push_back(BuildJsonFromEntity(c));
+        if (!kids.empty()) node["children"] = kids;
+        return node;
     }
 }

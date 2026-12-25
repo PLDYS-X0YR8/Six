@@ -192,6 +192,9 @@ namespace Six {
 	}
 	void SWindow::SetTitle(std::string t){
 		m_data.title = t;
+		// ★ 之前只改了 m_data.title, 根本没通知 GLFW —— 标题栏永远不变。
+		//   glfwSetWindowTitle 收 UTF-8, 和 m_data.title 的编码一致。
+		if (m_window) glfwSetWindowTitle(m_window, m_data.title.c_str());
 	}
 	void SWindow::SetIcon(const std::vector<SPath>& iconPaths)
 	{

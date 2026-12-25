@@ -13,6 +13,8 @@ namespace SixEditor {
 		//   Editor 再把【同一个实例】同时当成 ImGui 面板和 Engine 的全局 logger
 		SELogWin() = default;
 	public:
+
+		virtual bool IsImportant() override {return false;}
 		void Render() override;
 		const char* GetTitle() override { return "Log"; }
 		void Clear() override;

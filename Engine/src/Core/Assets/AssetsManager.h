@@ -44,8 +44,11 @@ namespace Six {
 		void SetPath(const std::string& p) { m_path = p; }
 		const std::string& GetPath() const { return m_path; }
 		const std::string& GetName() const { return m_name; }
+		void SetSourcePath(const std::string& p) { m_source_path = p; }
+		const std::string& GetSourcePath() const { return m_source_path; }
 	protected:
 		std::string m_path;
+		std::string m_source_path;
 		std::string m_name;
 		std::weak_ptr<SAsset> m_self;
 	};
@@ -107,19 +110,18 @@ namespace Six{
 			return std::dynamic_pointer_cast<T>(it->second);
 		}
 
-		SAssetsHandle RegisterAsset(const std::string& path, std::shared_ptr<SAsset> asset) {
+		SAssetsHandle RegisterAsset(const std::string& path, std::shared_ptr<SAsset> asset,
+			const std::string& sourcePath = std::string()) {
 			if (m_PathToUuid.find(path) != m_PathToUuid.end()) {
 				return { m_PathToUuid[path] };
 			}
-
 			SAssetsHandle handle;
 			handle.uuid = GenerateUUID();
 			asset->SetSelf(asset);
-			// ★ 回填路径: 让 Inspector 能显示这个资产来自哪个文件
 			asset->SetPath(path);
+			asset->SetSourcePath(sourcePath);
 			m_UuidToAsset[handle.uuid] = asset;
 			m_PathToUuid[path] = handle.uuid;
-
 			return handle;
 		}
 		SAssetsHandle LoadAsset(const SPath& path,
@@ -132,7 +134,7 @@ namespace Six{
 			std::shared_ptr<SAsset> asset = loader(path);
 			if (!asset) return {};
 			asset->LoadState = SAssetsLoadState::Loaded;
-			return RegisterAsset(key, asset);
+			return RegisterAsset(key, asset, path.path_str);
 		}
 		void Clear() {
 			m_UuidToAsset.clear();

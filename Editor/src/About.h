@@ -1,0 +1,15 @@
+#pragma once
+#include "PanelBase.h"
+#include <imgui.h>
+
+namespace SixEditor {
+	class SEAbout :public SEPanel {
+	public:
+
+		virtual bool IsImportant() override {return false;}
+		void OnEvent(Six::SEvent& ev) override;
+		void Render() override;
+		const char* GetTitle() override { return "About Six"; }
+	};
+
+}

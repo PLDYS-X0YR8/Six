@@ -46,7 +46,10 @@
 
 ### v0.1.1:增加打开项目选项,优化各Panel布局
 
-### v0.1.2(当前版本):扩展Project Setting页面功能,为Asset Panel奠定了基础
+### v0.1.2:扩展`Project Setting`页面功能,为Asset Panel奠定了基础
 
+### v0.Merry.Christmas(当前版本):
 
+- **圣诞快乐!**
+- 加入`About`页面
 

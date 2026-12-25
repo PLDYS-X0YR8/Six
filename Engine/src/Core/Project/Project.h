@@ -36,6 +36,7 @@ namespace Six {
 		std::string GetConfigStr(const std::string& key, const std::string& fallback = "") const;
 		int         GetConfigInt(const std::string& key, int fallback = 0) const;
 		bool        GetConfigBool(const std::string& key, bool fallback = false) const;
+		float        GetConfigFloat(const std::string& key, float fallback = 0.f) const;
 		std::string* GetNameP() const;
 		std::string* GetEntryPointP() const;
 		SPath*        GetAssetsPathP() const;
@@ -48,6 +49,7 @@ namespace Six {
 		std::string GetConfigStrIn (const std::string& configName, const std::string& key, const std::string& fallback = "") const;
 		int         GetConfigIntIn (const std::string& configName, const std::string& key, int fallback = 0) const;
 		bool        GetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback = false) const;
+		float        GetConfigFloatIn(const std::string& configName, const std::string& key, float fallback = 0.f) const;
 		std::vector<float>       GetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback = {}) const;
 		std::vector<std::string> GetConfigStrArrayIn  (const std::string& configName, const std::string& key, const std::vector<std::string>& fallback = {}) const;
 		std::vector<bool>        GetConfigBoolArrayIn (const std::string& configName, const std::string& key, const std::vector<bool>& fallback = {}) const;

@@ -8,6 +8,8 @@
 namespace SixEditor {
 	class SEProjSetting :public SEPanel {
 	public:
+
+		virtual bool IsImportant() override {return false;}
 		void Render() override;
 		void OnInit() override;
 		const char* GetTitle() override {

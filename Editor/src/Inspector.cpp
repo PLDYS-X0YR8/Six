@@ -442,25 +442,32 @@ namespace SixEditor {
 	//     只用字段名做 ID 会撞车 —— 所以带上前缀 "类型名.字段名"。
 	//   ★ dirtyable: 对象带脏标记时传进来(SDirtyBase 是可选混入的,
 	//     探不到就是 nullptr)。值一改就给它标脏。
-	static void DrawProperty(const Six::SPropertyDesc& p, void* obj, const std::string& idPrefix,
+	// ★ 返回"值有没有被改" —— 调用方据此给【场景】标脏(见下面的 DrawSection 调用处)。
+	static bool DrawProperty(const Six::SPropertyDesc& p, void* obj, const std::string& idPrefix,
 	                         Six::SDirtyBase* dirtyable) {
 		const std::string lbl = "##" + idPrefix;
 
 		// ---------- 容器形态(Enum/Vector/Dict/Func) ----------
 		switch (p.attrType) {
-		case Six::SReflectionAttrType::Enum:
-			if (DrawEnumProp(p, obj, lbl) && dirtyable) dirtyable->MarkDirty();
-			return;
-		case Six::SReflectionAttrType::Vector:
-			if (DrawVectorProp(p, obj) && dirtyable) dirtyable->MarkDirty();
-			return;
-		case Six::SReflectionAttrType::Dict:
-			if (DrawDictProp(p, obj) && dirtyable) dirtyable->MarkDirty();
-			return;
+		case Six::SReflectionAttrType::Enum: {
+			const bool c = DrawEnumProp(p, obj, lbl);
+			if (c && dirtyable) dirtyable->MarkDirty();
+			return c;
+		}
+		case Six::SReflectionAttrType::Vector: {
+			const bool c = DrawVectorProp(p, obj);
+			if (c && dirtyable) dirtyable->MarkDirty();
+			return c;
+		}
+		case Six::SReflectionAttrType::Dict: {
+			const bool c = DrawDictProp(p, obj);
+			if (c && dirtyable) dirtyable->MarkDirty();
+			return c;
+		}
 		case Six::SReflectionAttrType::Func:
 			// ★ Func 是"调方法", 不是改值 —— 不标脏。
 			DrawFuncProp(p, obj);
-			return;
+			return false;
 		default:
 			break;
 		}
@@ -471,7 +478,7 @@ namespace SixEditor {
 		//   offset 通道去读 obj+0(对象头部) -> 读出随机值。
 		if (p.getRef) {
 			void* member = p.getRef(obj);
-			if (!member) return;
+			if (!member) return false;
 			// ★ 资产路径 —— 由反射层提供的 getAsset 回调自动提取。
 			//   以前是在这里枚举具体类型(shared_ptr<SMesh>/<SMaterial>/<SModel>/
 			//   <SSceneTree>/<SAudioRes>), 结果 SAssetsHandle 那种
@@ -483,7 +490,7 @@ namespace SixEditor {
 				if (!asset) {
 					// 认得出承载方式, 但资产本身是空的
 					ImGui::TextDisabled("(none)");
-					return;
+					return false;
 				}
 				// 路径很长, 单元格里会被裁掉 -> 单元格只显示文件名, 完整路径放 tooltip
 				const std::string fullPath = asset->GetPath();
@@ -509,25 +516,26 @@ namespace SixEditor {
 					}
 					ImGui::PopStyleVar();
 				}
-				return;
+				return false;
 			}
 			// ★ 属性声明成 Asset, 但成员的承载方式还没被识别 ->
 			//   明确说"不支持", 别伪装成 "(none)"(那是"认得出类型但没资产")。
 			if (p.type == Six::SReflectionType::Asset) {
 				ImGui::TextDisabled("(unsupported)");
-				return;
+				return false;
 			}
 			// ★ 普通值(Colors / Float / Vec3 ...)也走引用通道:
 			//   SIX_REGISTER_PROPERTY_REF 不只用来装 shared_ptr ——
 			//   SEnvironment 的 m_sky/m_ground/m_intensity 就是 glm::vec3 / float,
 			//   它们不是 Asset, 原来一律落到 "(none)"。
 			//   member 本身就是成员地址, 直接改它的内存 = 改成员本身。
-			if (DrawValueByType(p.type, member, lbl, p.name, p.valueType) && dirtyable)
-				dirtyable->MarkDirty();
-			return;
+			const bool c = DrawValueByType(p.type, member, lbl, p.name, p.valueType);
+			if (c && dirtyable) dirtyable->MarkDirty();
+			return c;
 		}
-		if (DrawValueByType(p.type, (char*)obj + p.offset, lbl, p.name, p.valueType) && dirtyable)
-			dirtyable->MarkDirty();
+		const bool c = DrawValueByType(p.type, (char*)obj + p.offset, lbl, p.name, p.valueType);
+		if (c && dirtyable) dirtyable->MarkDirty();
+		return c;
 	}
 	struct SInspectTarget {
 		enum class EKind { Component, Program, System };
@@ -585,12 +593,15 @@ namespace SixEditor {
 		switch (t.kind) {
 		case SInspectTarget::EKind::Component:
 			owner->DeleteComponent(static_cast<Six::SComponent*>(t.obj));
+			owner->MarkDirty();      // ★ 删组件 -> 场景脏
 			return true;
 		case SInspectTarget::EKind::Program:
 			owner->DeleteProgram(static_cast<Six::SProgram*>(t.obj));
+			owner->MarkDirty();      // ★ 删程序 -> 场景脏
 			return true;
 		case SInspectTarget::EKind::System:
 			owner->DeleteSystem(static_cast<Six::SSystem*>(t.obj));
+			owner->MarkDirty();      // ★ 删系统 -> 场景脏
 			return true;
 		}
 		return false;
@@ -646,7 +657,9 @@ namespace SixEditor {
 				ImGui::TextUnformatted(p.name.c_str());
 				ImGui::TableNextColumn();
 				// ★ ID 必须全局唯一: 不同组件可能有同名字段
-				DrawProperty(p, t.obj, t.typeName + "." + p.name, t.dirtyable);
+				// ★ 值一改 -> 场景脏(沿父链冒泡到场景根)
+				if (DrawProperty(p, t.obj, t.typeName + "." + p.name, t.dirtyable))
+					if (auto* selEntity = SEContext::Get().selected) selEntity->MarkDirty();
 			}
 			ImGui::EndTable();
 		}
@@ -688,6 +701,9 @@ namespace SixEditor {
 				auto* entToDelete = SEContext::Get().pendingDeleteETT;
 				if (entToDelete) {
 					if (SEContext::Get().selected == entToDelete) SEContext::Get().selected = nullptr;
+					// ★ 必须在 Delete 之前标脏: Delete() 内部是 delete this,
+					//   之后 entToDelete 就是野指针了。
+					entToDelete->MarkDirty();
 					entToDelete->Delete();
 				}
 				SEContext::Get().pendingDeleteETT = nullptr;
@@ -707,11 +723,13 @@ namespace SixEditor {
 		bool enable = sel->GetEnable();
 		if(ImGui::InputText("##EntityName", &name)) {
 			sel->SetName(name);
+			sel->MarkDirty();          // ★ 改名 -> 场景脏
 		}
 		ImGui::TextUnformatted("Enable:");
 		ImGui::SameLine(0.f, 1.f);
 		if(ImGui::Checkbox("##EntityActive", &enable)) {
 			sel->SetEnable(enable);
+			sel->MarkDirty();          // ★ 改 Enable -> 场景脏
 		}
 		{
 			std::vector<SInspectTarget> targets;
@@ -757,6 +775,7 @@ namespace SixEditor {
 								continue;
 							}
 							Six::SComponent* c = desc->factory(SEContext::Get().selected);
+							if (c) SEContext::Get().selected->MarkDirty();   // ★ 加组件 -> 场景脏
 						}
 					}
 					ImGui::EndMenu();
@@ -779,6 +798,7 @@ namespace SixEditor {
 								continue;
 							}
 							Six::SProgram* p = desc->factory(SEContext::Get().selected);
+							if (p) SEContext::Get().selected->MarkDirty();   // ★ 加程序 -> 场景脏
 						}
 					}
 					ImGui::EndMenu();
@@ -803,6 +823,7 @@ namespace SixEditor {
 								continue;
 							}
 							Six::SSystem* s = desc->factory(SEContext::Get().selected);
+							if (s) SEContext::Get().selected->MarkDirty();   // ★ 加系统 -> 场景脏
 						}
 					}
 					ImGui::EndMenu();

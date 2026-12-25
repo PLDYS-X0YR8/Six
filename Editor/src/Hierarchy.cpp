@@ -18,9 +18,11 @@ namespace SixEditor {
 							if (ImGui::MenuItem("Create Positioned Entity")) {
 								auto* newEntity = m_scene->CreateChild("New Entity");
 								newEntity->CreateComponent<Six::STransform>();
+								m_scene->MarkDirty();     // ★ 新建实体 -> 场景脏
 							}
 							if (ImGui::MenuItem("Create Logical Entity")) {
 								auto* newEntity = m_scene->CreateChild("New Entity");
+								m_scene->MarkDirty();     // ★ 新建实体 -> 场景脏
 							}
 						}
 						ImGui::EndPopup();
@@ -134,17 +136,21 @@ namespace SixEditor {
 			if (ImGui::MenuItem("Create Child Entity")) {
 				auto* newChild = ent->CreateChild("New Child");
 				if (newChild) newChild->CreateComponent<Six::STransform>();
+				ent->MarkDirty();         // ★ 新建子实体 -> 场景脏
 			}
 			if (ImGui::MenuItem("Create Logical Child Entity")) {
 				ent->CreateChild("New Child");
+				ent->MarkDirty();         // ★ 新建子实体 -> 场景脏
 			}
 			ImGui::Separator();
 			if (ImGui::MenuItem("Create Parent Entity")) {
 				auto* newParent = ent->CreateParent("New Parent");
 				if (newParent) newParent->CreateComponent<Six::STransform>();
+				ent->MarkDirty();         // ★ 新建父实体 -> 场景脏
 			}
 			if (ImGui::MenuItem("Create Logical Parent Entity")) {
 				ent->CreateParent("New Parent");
+				ent->MarkDirty();         // ★ 新建父实体 -> 场景脏
 			}
 			ImGui::Separator();
 
@@ -152,6 +158,9 @@ namespace SixEditor {
 				if (SEContext::Get().selected == ent) {
 					SEContext::Get().selected = nullptr;
 				}
+				// ★ 必须在 Delete 之前标脏: Delete() 内部是 delete this,
+				//   之后 ent 就是野指针了。
+				ent->MarkDirty();
 				ent->Delete();
 				ImGui::EndPopup();
 				if (opened) ImGui::TreePop();

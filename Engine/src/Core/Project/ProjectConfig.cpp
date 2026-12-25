@@ -22,6 +22,11 @@ namespace Six {
 		return Six::SGetProject()->GetConfigBool(key, fallback);
 	}
 
+	float SGetConfigFloat(const std::string& key, float fallback)
+	{
+		return Six::SGetProject()->GetConfigFloat(key, fallback);
+	}
+
 	// ---------------- ★ 指定配置集 ----------------
 	std::string SGetConfigStrIn(const std::string& configName, const std::string& key, const std::string& fallback) {
 		return Six::SGetProject()->GetConfigStrIn(configName, key, fallback);
@@ -31,6 +36,9 @@ namespace Six {
 	}
 	bool SGetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback) {
 		return Six::SGetProject()->GetConfigBoolIn(configName, key, fallback);
+	}
+	float SGetConfigFloatIn(const std::string& configName, const std::string& key, float fallback) {
+		return Six::SGetProject()->GetConfigFloatIn(configName, key, fallback);
 	}
 	std::vector<float> SGetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback) {
 		return Six::SGetProject()->GetConfigFloatArrayIn(configName, key, fallback);

@@ -25,6 +25,7 @@ namespace Six {
 	SIXAPI std::string SGetConfigStr (const std::string& key, const std::string& fallback = "");
 	SIXAPI int         SGetConfigInt (const std::string& key, int fallback = 0);
 	SIXAPI bool        SGetConfigBool(const std::string& key, bool fallback = false);
+	SIXAPI float        SGetConfigFloat(const std::string& key, float fallback = 0.f);
 
 	// ---- ★ 指定配置集查找: 只在 asset-name == configName 的那个配置集里找 ----
 	//   (后缀 In = "in this config set"; 故意不跟上面重载 ——
@@ -32,6 +33,7 @@ namespace Six {
 	SIXAPI std::string SGetConfigStrIn (const std::string& configName, const std::string& key, const std::string& fallback = "");
 	SIXAPI int         SGetConfigIntIn (const std::string& configName, const std::string& key, int fallback = 0);
 	SIXAPI bool        SGetConfigBoolIn(const std::string& configName, const std::string& key, bool fallback = false);
+	SIXAPI float        SGetConfigFloatIn(const std::string& configName, const std::string& key, float fallback = 0.f);
 	// 数组: 元素类型不符 / key 不存在 / 配置集不存在 -> 返回 fallback
 	SIXAPI std::vector<float>       SGetConfigFloatArrayIn(const std::string& configName, const std::string& key, const std::vector<float>& fallback = {});
 	SIXAPI std::vector<std::string> SGetConfigStrArrayIn  (const std::string& configName, const std::string& key, const std::vector<std::string>& fallback = {});

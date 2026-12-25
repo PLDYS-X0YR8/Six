@@ -317,6 +317,14 @@ namespace Six {
 		}
 		return res;
 	}
+	// ★ 清整棵树的脏标记(存盘成功 / 刚 BuildScene 完时调用)
+	//   放在 .cpp 是因为类体里 SEntity 还不完整, 迭代器无法实例化(C3535)
+	void SEntity::ClearDirtyRecursive() {
+		ClearDirty();
+		// ★ 用 auto& 不是 auto* —— m_children 的元素是 unique_ptr<SEntity>,
+		//   不是指针, auto* 推不出来(C3535)
+		for (auto& c : m_children) if (c) c->ClearDirtyRecursive();
+	}
 	// ★ 列举组件/程序/系统: 返回裸指针副本
 	//   (m_components/m_programs/m_systems 是 unique_ptr 容器, 拷不出来)
 	std::vector<SComponent*> SEntity::GetComponents() const {

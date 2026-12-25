@@ -78,6 +78,9 @@
     <ClCompile Include="src\AssetPanel.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="src\About.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Log.h">
@@ -125,6 +128,9 @@
     <ClInclude Include="src\AssetPanel.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="src\About.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\Engine\out\x64\$(Configuration)\Engine.dll" />
@@ -133,5 +139,6 @@
     <None Include="assets\scenes\scene1.sixasset.json" />
     <None Include="assets\jiangjieshi.sixasset.json" />
     <None Include="assets\scenes\test.sixasset.json" />
+    <None Include="assets\santa.sixasset.json" />
   </ItemGroup>
 </Project>

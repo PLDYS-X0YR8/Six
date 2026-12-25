@@ -44,8 +44,13 @@ namespace SixEditor {
         void BuildDockLayout();
         void CloseAll();
         void SyncPanelVisibility();
+        void UpdateStyle();
         std::unordered_map<std::string, SEPanel*> m_panels;
         bool m_imguiReady = false;
         bool m_loadedproject = false;
+        // ★ 当前激活场景对应的资产 —— Save Scene 要靠它写回文件
+        std::shared_ptr<Six::SSceneTree> m_activeSceneTree;
+        // ★ 窗口标题缓存(带 "*" 的那个) —— 避免每帧重复 SetTitle
+        std::string m_lastTitle;
     }; 
 }

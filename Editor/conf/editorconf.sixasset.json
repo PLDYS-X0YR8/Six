@@ -3,14 +3,14 @@
     "asset-type": "Config",
     "items": {
         "window-clear-color": {
-            "r": 1.0,
-            "g": 1.0,
+            "a": 1.0,
             "b": 1.0,
-            "a": 1.0
+            "g": 1.0,
+            "r": 1.0
         },
         "window-height": 1080,
         "window-title": "SixEngine Editor",
-        "window-vsync": false,
+        "window-vsync": true,
         "window-width": 1920,
         "windowed": false
     }
